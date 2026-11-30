@@ -5,17 +5,7 @@ import { createContext, useContext } from "react";
 import type { Source } from "./api";
 import type { FileTab } from "./screens/File";
 
-export type Route =
-  | { name: "main" }
-  | { name: "files" }
-  | { name: "memory" }
-  | { name: "audit" }
-  | { name: "account" }
-  | { name: "profile" }
-  | { name: "team" }
-  | { name: "support" }
-  | { name: "scenarios"; source: Source }
-  | { name: "recommendations"; source: Source };
+export type Route = { name: string; source?: Source; id?: string; [key: string]: unknown };
 
 export type Focus = {
   source?: Source;
@@ -32,6 +22,7 @@ export type Nav = {
   back: () => void;
   open: (focus: Partial<Focus>) => void;
   workspaceId: string;
+  switchWorkspace: (id: string) => void;
   signOut: () => void;
 };
 

@@ -100,6 +100,11 @@ function Root() {
       setStack([{ name: "main" }]);
     },
     workspaceId: session.workspaceId,
+    switchWorkspace: (id: string) => {
+      setSession({ ...session, workspaceId: id });
+      setStack([{ name: "main" }]);
+      setFocus({ ...START, chatKey: focus.chatKey + 1 });
+    },
     signOut: async () => {
       await api("/auth/logout", { method: "POST" }).catch(() => undefined);
       await saveToken(null);
@@ -128,9 +133,9 @@ function Root() {
         ) : route.name === "support" ? (
           <SupportScreen workspaceId={session.workspaceId} />
         ) : route.name === "scenarios" ? (
-          <ScenariosScreen source={route.source} />
+          <ScenariosScreen source={route.source!} />
         ) : (
-          <RecommendationsScreen source={route.source} />
+          <RecommendationsScreen source={route.source!} />
         )}
       </View>
     </NavContext.Provider>

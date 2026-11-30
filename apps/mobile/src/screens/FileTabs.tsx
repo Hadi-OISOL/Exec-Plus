@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { api, rootOf, Source } from "../api";
 import { color, font, space } from "../theme";
-import { Bars, Button, Card, Chip, ErrorText, Field, H, Loading, P, Receipt, Table, exact, s, short } from "../ui";
+import { Bars, Button, Card, Chip, ErrorText, Field, H, Loading, P, Receipt, Table, exact, s } from "../ui";
 
 type Ask = (question: string) => void;
 
@@ -157,7 +157,7 @@ export function Quality({ source }: { source: Source }) {
     <>
       <Card>
         <Text style={s.muted}>File consistency score</Text>
-        <Text style={{ fontFamily: font.serif, fontSize: 40, color: color.field }}>{short(data.legacy_profile_score)}</Text>
+        <Text style={{ fontFamily: font.serif, fontSize: 40, color: color.field }}>{exact(data.legacy_profile_score)}</Text>
         <P muted>{problems.length ? `${problems.length} checks found something to review.` : "Every basic check passed."}</P>
       </Card>
       {data.findings.map((f, i) => (
@@ -262,7 +262,7 @@ export function Forecast({ source, onReview }: { source: Source; onReview: () =>
           <Bars rows={predictions.slice(0, 12).map((p) => ({ label: p.period, value: p.estimate }))} />
           <Table columns={["Period", "Estimate", "Low", "High"]} rows={predictions.map((p) => [p.period, p.estimate, p.lower, p.upper])} />
           {shown.result?.accuracy.mae ? (
-            <P muted>Average error on past data: {short(shown.result.accuracy.mae)}{shown.result.accuracy.wape_percent ? ` (${short(shown.result.accuracy.wape_percent)}%)` : ""}</P>
+            <P muted>Average error on past data: {exact(shown.result.accuracy.mae)}{shown.result.accuracy.wape_percent ? ` (${exact(shown.result.accuracy.wape_percent)}%)` : ""}</P>
           ) : null}
           <P muted>Forecasts are estimates, not exact numbers. The range is a heuristic, not a guarantee.</P>
         </Receipt>

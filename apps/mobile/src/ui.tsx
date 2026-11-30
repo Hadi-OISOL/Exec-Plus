@@ -1,20 +1,71 @@
 /* Use case: Shared building blocks for the Osalytix phone app screens.
-What it does: Provides the screen frame, buttons, inputs, receipt cards, chips, exact tables and simple bar charts in the receipt style. */
+What it does: Provides the receipt-style kit (screen frame, buttons, inputs, receipts with a torn edge, stamps, chips, segmented choices, list rows, notices, empty states, exact tables and bars) plus small loading and motion helpers. */
 
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Animated,
+  LayoutAnimation,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TextInputProps,
+  TextStyle,
   View,
   ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 import { color, font, space } from "./theme";
+
+export const why = (cause: unknown, fallback: string) => (cause instanceof Error && cause.message ? cause.message : fallback);
+
+export function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduced).catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced);
+    return () => sub.remove();
+  }, []);
+  return reduced;
+}
+
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState("");
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setData(null);
+    setError("");
+    load()
+      .then((value) => live && setData(value))
+      .catch((cause) => live && setError(why(cause, "Could not load this view.")));
+    return () => {
+      live = false;
+    };
+  }, [...deps, tick]);
+  return { data, error, setData, reload: () => setTick((n) => n + 1) };
+}
+
+export function Appear({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: ViewStyle }) {
+  const reduced = useReducedMotion();
+  const value = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) return value.setValue(1);
+    Animated.timing(value, { toValue: 1, duration: 260, delay, useNativeDriver: true }).start();
+  }, [reduced]);
+  return (
+    <Animated.View
+      style={[style, { opacity: value, transform: [{ translateY: value.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 export function Screen({
   title,
@@ -43,23 +94,35 @@ export function Screen({
       <View style={s.header}>
         <View style={s.headerRow}>
           {onBack ? (
-            <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
+            <Pressable
+              onPress={onBack}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              style={({ pressed }) => [s.backButton, pressed && { backgroundColor: color.fieldSoft }]}
+            >
               <Text style={s.back}>‹ Back</Text>
             </Pressable>
           ) : (
-            <Text style={s.brand}>
-              <Text style={s.brandMark}>O</Text> Osalytix
-            </Text>
+            <Brand />
           )}
           {right}
         </View>
         {kicker ? <Text style={s.kicker}>{kicker.toUpperCase()}</Text> : null}
-        <Text style={s.title} numberOfLines={2}>
+        <Text style={s.title} numberOfLines={2} accessibilityRole="header">
           {title}
         </Text>
       </View>
       <View style={s.paper}>{body}</View>
     </SafeAreaView>
+  );
+}
+
+export function Brand({ size = 16 }: { size?: number }) {
+  return (
+    <Text style={[s.brand, { fontSize: size }]} accessibilityLabel="Osalytix">
+      <Text style={[s.brandMark, { fontSize: size + 4 }]}>O</Text> Osalytix
+    </Text>
   );
 }
 
@@ -70,18 +133,22 @@ export function Button({
   busy,
   disabled,
   style,
+  hint,
 }: {
   label: string;
   onPress: () => void;
-  kind?: "primary" | "secondary" | "ghost";
+  kind?: "primary" | "secondary" | "ghost" | "danger";
   busy?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
+  hint?: string;
 }) {
   const off = disabled || busy;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityState={{ disabled: !!off, busy: !!busy }}
       onPress={off ? undefined : onPress}
       style={({ pressed }) => [
@@ -89,15 +156,23 @@ export function Button({
         kind === "primary" && s.primary,
         kind === "secondary" && s.secondary,
         kind === "ghost" && s.ghost,
-        pressed && !off && { transform: [{ translateY: 1 }], opacity: 0.9 },
+        kind === "danger" && s.dangerButton,
+        pressed && !off && { transform: [{ translateY: 1 }], opacity: 0.88 },
         off && { opacity: 0.5 },
         style,
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={color.ink} />
+        <ActivityIndicator color={kind === "primary" ? color.ink : color.field} />
       ) : (
-        <Text style={[s.buttonText, kind === "secondary" && { color: color.field }, kind === "ghost" && { color: color.saffronInk }]}>
+        <Text
+          style={[
+            s.buttonText,
+            kind === "secondary" && { color: color.field },
+            kind === "ghost" && { color: color.saffronInk },
+            kind === "danger" && { color: color.danger },
+          ]}
+        >
           {label}
         </Text>
       )}
@@ -105,59 +180,335 @@ export function Button({
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, help, ...props }: TextInputProps & { label: string; help?: string }) {
+  const [focused, setFocused] = useState(false);
   return (
-    <View style={{ marginBottom: space(3) }}>
+    <View style={{ marginBottom: space(1) }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput placeholderTextColor={color.muted} style={s.input} accessibilityLabel={label} {...props} />
+      <TextInput
+        placeholderTextColor={color.muted}
+        accessibilityLabel={label}
+        accessibilityHint={help}
+        {...props}
+        style={[s.input, focused && { borderColor: color.field }, props.multiline && { minHeight: 88, textAlignVertical: "top" }, props.style]}
+        onFocus={(e) => {
+          setFocused(true);
+          props.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          props.onBlur?.(e);
+        }}
+      />
+      {help ? <Text style={[s.muted, { fontSize: 12, marginTop: space(1) }]}>{help}</Text> : null}
     </View>
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
-  return <View style={[s.card, style]}>{children}</View>;
+export function Card({ children, style, tone }: { children: ReactNode; style?: ViewStyle; tone?: "field" }) {
+  return <View style={[s.card, tone === "field" && s.cardField, style]}>{children}</View>;
 }
 
-export function Receipt({ title, children, stamp }: { title: string; children: ReactNode; stamp?: string }) {
+export function Stamp({ label, tone = "field" }: { label: string; tone?: "field" | "saffron" | "danger" | "muted" }) {
+  const ink = tone === "saffron" ? color.saffronInk : tone === "danger" ? color.danger : tone === "muted" ? color.muted : color.field;
   return (
-    <View style={s.receipt}>
-      <View style={s.receiptHead}>
-        <Text style={s.receiptTitle}>{title}</Text>
-        {stamp ? <Text style={s.stamp}>{stamp}</Text> : null}
+    <Text style={[s.stamp, { color: ink, borderColor: ink }]} accessibilityLabel={`Status: ${label}`}>
+      {label.toUpperCase()}
+    </Text>
+  );
+}
+
+export function TornEdge({ fill = color.card }: { fill?: string }) {
+  const teeth = 24;
+  const d = Array.from({ length: teeth }, (_, i) => `L${(i + 0.5) * (100 / teeth)} 6 L${(i + 1) * (100 / teeth)} 0`).join(" ");
+  return (
+    <Svg width="100%" height={6} viewBox="0 0 100 6" preserveAspectRatio="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Path d={`M0 0 ${d} Z`} fill={fill} />
+    </Svg>
+  );
+}
+
+export function Receipt({
+  title,
+  children,
+  stamp,
+  stampTone,
+  kicker,
+  footer,
+}: {
+  title: string;
+  children: ReactNode;
+  stamp?: string;
+  stampTone?: "field" | "saffron" | "danger" | "muted";
+  kicker?: string;
+  footer?: string;
+}) {
+  return (
+    <View style={s.receiptWrap}>
+      <View style={s.receipt}>
+        {kicker ? <Text style={s.receiptKicker}>{kicker.toUpperCase()}</Text> : null}
+        <View style={s.receiptHead}>
+          <Text style={s.receiptTitle} accessibilityRole="header">
+            {title}
+          </Text>
+          {stamp ? <Stamp label={stamp} tone={stampTone} /> : null}
+        </View>
+        <View style={s.dash} />
+        {children}
+        {footer ? (
+          <>
+            <View style={s.dash} />
+            <Text style={s.receiptFooter}>{footer.toUpperCase()}</Text>
+          </>
+        ) : null}
       </View>
-      <View style={s.dash} />
-      {children}
+      <TornEdge />
     </View>
   );
 }
 
-export function Chip({ label, onPress, active }: { label: string; onPress?: () => void; active?: boolean }) {
+export function Line({ label, value, strong }: { label: string; value: unknown; strong?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={[s.chip, active && s.chipActive]}>
-      <Text style={[s.chipText, active && { color: color.paper }]}>{label}</Text>
+    <View style={s.line} accessible accessibilityLabel={`${label}: ${exact(value)}`}>
+      <Text style={[s.lineLabel, strong && { fontWeight: "700" }]} numberOfLines={2}>
+        {label}
+      </Text>
+      <Text style={[s.lineValue, strong && { fontWeight: "700", fontSize: 15 }]}>{exact(value)}</Text>
+    </View>
+  );
+}
+
+export function Figure({ label, value, unit, size = 34 }: { label?: string; value: unknown; unit?: string | null; size?: number }) {
+  return (
+    <View accessible accessibilityLabel={`${label ? label + ": " : ""}${exact(value)}${unit ? " " + unit : ""}`}>
+      {label ? <Text style={s.figureLabel}>{label}</Text> : null}
+      <Text style={[s.figure, { fontSize: size, lineHeight: size * 1.15 }]} adjustsFontSizeToFit numberOfLines={1}>
+        {exact(value)}
+        {unit ? <Text style={{ fontSize: Math.max(14, size * 0.45), color: color.saffronInk }}> {unit}</Text> : null}
+      </Text>
+    </View>
+  );
+}
+
+export function Chip({
+  label,
+  onPress,
+  active,
+  disabled,
+}: {
+  label: string;
+  onPress?: () => void;
+  active?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={disabled ? undefined : onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: !!active, disabled: !!disabled }}
+      hitSlop={4}
+      style={({ pressed }) => [s.chip, active && s.chipActive, pressed && !active && { backgroundColor: "#efe5cc" }, disabled && { opacity: 0.5 }]}
+    >
+      <Text style={[s.chipText, active && { color: color.paper }]} numberOfLines={2}>
+        {active ? "✓ " : ""}
+        {label}
+      </Text>
     </Pressable>
+  );
+}
+
+export function Choice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label?: string;
+  options: readonly (readonly [T, string])[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={{ gap: space(1.5) }}>
+      {label ? <Text style={s.label}>{label}</Text> : null}
+      <View style={s.segment} accessibilityRole="radiogroup" accessibilityLabel={label}>
+        {options.map(([key, text]) => {
+          const on = key === value;
+          return (
+            <Pressable
+              key={key}
+              onPress={() => onChange(key)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              style={[s.segmentItem, on && s.segmentOn]}
+            >
+              <Text style={[s.segmentText, on && { color: color.paper }]} numberOfLines={1}>
+                {text}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export function Pick({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: string[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <View style={{ gap: space(1.5) }}>
+      <Text style={s.label}>{label}</Text>
+      <View style={s.row}>
+        {options.map((o) => (
+          <Chip key={o} label={o} active={o === value} onPress={() => onChange(o)} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: value }}
+      style={s.toggle}
+    >
+      <View style={[s.box, value && s.boxOn]}>{value ? <Text style={{ color: color.paper, fontWeight: "900" }}>✓</Text> : null}</View>
+      <Text style={[s.p, { flex: 1 }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function ListItem({
+  title,
+  hint,
+  meta,
+  onPress,
+  right,
+}: {
+  title: string;
+  hint?: string;
+  meta?: string;
+  onPress?: () => void;
+  right?: ReactNode;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? "button" : undefined}
+      style={({ pressed }) => [s.listItem, pressed && { backgroundColor: "#efe5cc" }]}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.listTitle} numberOfLines={2}>
+          {title}
+        </Text>
+        {hint ? (
+          <Text style={s.muted} numberOfLines={2}>
+            {hint}
+          </Text>
+        ) : null}
+        {meta ? <Text style={s.meta}>{meta}</Text> : null}
+      </View>
+      {right ?? (onPress ? <Text style={s.chevron}>›</Text> : null)}
+    </Pressable>
+  );
+}
+
+export function Disclosure({ title, children, initiallyOpen = false }: { title: string; children: ReactNode; initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const reduced = useReducedMotion();
+  return (
+    <View style={s.disclosure}>
+      <Pressable
+        onPress={() => {
+          if (!reduced) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+          setOpen(!open);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={s.disclosureHead}
+      >
+        <Text style={s.disclosureTitle}>{title}</Text>
+        <Text style={{ color: color.saffronInk, fontSize: 16 }}>{open ? "▾" : "▸"}</Text>
+      </Pressable>
+      {open ? <View style={{ paddingBottom: space(3), gap: space(3) }}>{children}</View> : null}
+    </View>
+  );
+}
+
+export function Notice({ text, tone = "info" }: { text: string; tone?: "info" | "success" | "error" }) {
+  if (!text) return null;
+  const bar = tone === "error" ? color.danger : tone === "success" ? color.field : color.saffron;
+  return (
+    <View style={[s.notice, { borderLeftColor: bar }]} accessibilityRole={tone === "error" ? "alert" : undefined} accessibilityLiveRegion="polite">
+      <Text style={[s.p, tone === "error" && { color: color.danger, fontWeight: "600" }]}>{text}</Text>
+    </View>
+  );
+}
+
+export function Empty({ title, text, action, onAction }: { title: string; text?: string; action?: string; onAction?: () => void }) {
+  return (
+    <View style={s.empty}>
+      <Text style={s.emptyMark} accessibilityElementsHidden>
+        ¶
+      </Text>
+      <Text style={s.emptyTitle}>{title}</Text>
+      {text ? <Text style={[s.muted, { textAlign: "center" }]}>{text}</Text> : null}
+      {action && onAction ? <Button kind="secondary" label={action} onPress={onAction} style={{ marginTop: space(2), alignSelf: "stretch" }} /> : null}
+    </View>
   );
 }
 
 export function Loading({ label }: { label: string }) {
   return (
-    <View style={{ paddingVertical: space(10), alignItems: "center", gap: space(3) }}>
+    <View style={{ paddingVertical: space(10), alignItems: "center", gap: space(3) }} accessibilityLiveRegion="polite">
       <ActivityIndicator color={color.field} size="large" />
-      <Text style={s.muted}>{label}</Text>
+      <Text style={[s.muted, { textAlign: "center" }]}>{label}</Text>
     </View>
   );
 }
 
 export function ErrorText({ text }: { text: string }) {
-  return text ? <Text style={s.error}>{text}</Text> : null;
+  return <Notice text={text} tone="error" />;
 }
 
 export function H({ children }: { children: ReactNode }) {
-  return <Text style={s.h}>{children}</Text>;
+  return (
+    <Text style={s.h} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
+
+export function Kicker({ children, style }: { children: ReactNode; style?: TextStyle }) {
+  return <Text style={[s.sectionKicker, style]}>{typeof children === "string" ? children.toUpperCase() : children}</Text>;
 }
 
 export function P({ children, muted }: { children: ReactNode; muted?: boolean }) {
   return <Text style={muted ? s.muted : s.p}>{children}</Text>;
+}
+
+export function Lines({ items }: { items?: string[] | null }) {
+  return <>{(items ?? []).map((line, i) => <P key={`${i}-${line}`} muted>{line}</P>)}</>;
+}
+
+export function when(value: string | null | undefined) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export function exact(value: unknown) {
@@ -170,83 +521,106 @@ export function exact(value: unknown) {
   return trimmed ? `${grouped}.${trimmed}` : grouped;
 }
 
-export function short(value: unknown) {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return String(value ?? "—");
-  return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
-}
-
 export function Bars({ rows, unit }: { rows: { label: string; value: unknown }[]; unit?: string | null }) {
   const values = rows.map((r) => Number(r.value)).filter(Number.isFinite);
   const max = Math.max(...values.map(Math.abs), 0) || 1;
   return (
-    <View style={{ gap: space(2), marginTop: space(2) }}>
+    <View style={{ gap: space(2.5), marginTop: space(2) }} accessibilityLabel="Bar chart">
       {rows.slice(0, 12).map((row, i) => {
         const v = Number(row.value);
         const width = Number.isFinite(v) ? `${Math.max(2, (Math.abs(v) / max) * 100)}%` : "0%";
         return (
-          <View key={`${row.label}-${i}`}>
+          <View key={`${row.label}-${i}`} accessible accessibilityLabel={`${row.label}: ${exact(row.value)}${unit ? " " + unit : ""}`}>
             <View style={s.barLabelRow}>
               <Text style={s.barLabel} numberOfLines={1}>
                 {row.label}
               </Text>
               <Text style={s.barValue}>
-                {short(row.value)}
+                {exact(row.value)}
                 {unit ? ` ${unit}` : ""}
               </Text>
             </View>
             <View style={s.barTrack}>
-              <View style={[s.barFill, { width: width as any }, i === 0 && { backgroundColor: color.saffron }]} />
+              <View style={[s.barFill, { width: width as ViewStyle["width"] }, i === 0 && { backgroundColor: color.saffron }, v < 0 && { backgroundColor: color.danger }]} />
             </View>
           </View>
         );
       })}
+      {rows.length > 12 ? <Text style={s.meta}>SHOWING 12 OF {rows.length}. THE TABLE HAS EVERY ROW.</Text> : null}
     </View>
   );
 }
 
-export function Table({ columns, rows }: { columns: string[]; rows: unknown[][] }) {
+export function Trend({ rows, height = 120 }: { rows: { label: string; value: unknown }[]; height?: number }) {
+  const points = rows.map((r) => Number(r.value));
+  if (points.length < 2 || points.some((v) => !Number.isFinite(v))) return null;
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = max - min || 1;
+  const d = points.map((v, i) => `${i ? "L" : "M"}${(i / (points.length - 1)) * 100} ${96 - ((v - min) / span) * 92}`).join(" ");
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space(3) }}>
-      <View>
-        <View style={[s.tr, { borderBottomColor: color.ink }]}>
-          {columns.map((c) => (
-            <Text key={c} style={[s.td, s.th]} numberOfLines={1}>
-              {c}
-            </Text>
-          ))}
-        </View>
-        {rows.slice(0, 50).map((row, i) => (
-          <View key={i} style={s.tr}>
-            {row.map((cell, j) => (
-              <Text key={j} style={s.td} numberOfLines={1}>
-                {exact(cell)}
+    <View style={{ marginTop: space(3) }} accessible accessibilityLabel={`Line chart from ${rows[0].label} to ${rows[rows.length - 1].label}`}>
+      <Svg width="100%" height={height} viewBox="0 0 100 100" preserveAspectRatio="none">
+        <Path d={`${d} L100 100 L0 100 Z`} fill={color.mint} opacity={0.35} />
+        <Path d={d} stroke={color.field} strokeWidth={2} fill="none" vectorEffect="non-scaling-stroke" />
+      </Svg>
+      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <Text style={s.meta}>{rows[0].label}</Text>
+        <Text style={s.meta}>{rows[rows.length - 1].label}</Text>
+      </View>
+    </View>
+  );
+}
+
+const numeric = (cell: unknown) => typeof cell === "number" || (typeof cell === "string" && /^-?\d+(\.\d+)?$/.test(cell));
+
+export function Table({ columns, rows, limit = 50 }: { columns: string[]; rows: unknown[][]; limit?: number }) {
+  return (
+    <View style={{ marginTop: space(3) }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View>
+          <View style={[s.tr, { borderBottomColor: color.ink, borderBottomWidth: 1.5 }]}>
+            {columns.map((c, j) => (
+              <Text key={`${c}-${j}`} style={[s.td, s.th, rows[0] && numeric(rows[0][j]) && s.tdNum]} numberOfLines={2}>
+                {c}
               </Text>
             ))}
           </View>
-        ))}
-      </View>
-    </ScrollView>
+          {rows.slice(0, limit).map((row, i) => (
+            <View key={i} style={[s.tr, i % 2 === 1 && { backgroundColor: "#f8f0dc" }]}>
+              {row.map((cell, j) => (
+                <Text key={j} style={[s.td, numeric(cell) && s.tdNum]} numberOfLines={2} selectable>
+                  {exact(cell)}
+                </Text>
+              ))}
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      {rows.length > limit ? <Text style={[s.meta, { marginTop: space(2) }]}>SHOWING {limit} OF {rows.length} ROWS</Text> : null}
+    </View>
   );
 }
 
 export const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.field },
   header: { paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(5) },
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 32 },
-  brand: { color: color.paper, fontSize: 16, fontWeight: "700", letterSpacing: 0.3 },
-  brandMark: { color: color.saffron, fontFamily: font.serif, fontSize: 20 },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 44 },
+  brand: { color: color.paper, fontWeight: "700", letterSpacing: 0.3 },
+  brandMark: { color: color.saffron, fontFamily: font.serif },
+  backButton: { minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: space(2), marginLeft: -space(2), borderRadius: 22 },
   back: { color: color.mint, fontSize: 16, fontWeight: "600" },
-  kicker: { color: color.mint, fontSize: 11, fontWeight: "700", letterSpacing: 1.6, marginTop: space(4) },
-  title: { color: color.paper, fontFamily: font.serif, fontSize: 28, lineHeight: 34, marginTop: space(1) },
-  paper: { flex: 1, backgroundColor: color.paper, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: "hidden" },
+  kicker: { color: color.mint, fontSize: 11, fontWeight: "700", letterSpacing: 1.8, marginTop: space(3) },
+  title: { color: color.paper, fontFamily: font.serif, fontSize: 30, lineHeight: 36, marginTop: space(1) },
+  paper: { flex: 1, backgroundColor: color.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden" },
   body: { padding: space(5), paddingBottom: space(16), gap: space(4) },
   button: { minHeight: 50, borderRadius: 14, paddingHorizontal: space(5), alignItems: "center", justifyContent: "center" },
   primary: { backgroundColor: color.saffron, borderBottomWidth: 3, borderBottomColor: "#d97e00" },
   secondary: { backgroundColor: color.card, borderWidth: 1.5, borderColor: color.field },
-  ghost: { backgroundColor: "transparent", minHeight: 40 },
-  buttonText: { color: color.ink, fontSize: 16, fontWeight: "700" },
-  label: { color: color.ink, fontWeight: "600", marginBottom: space(1.5), fontSize: 14 },
+  ghost: { backgroundColor: "transparent", minHeight: 44, paddingHorizontal: space(3) },
+  dangerButton: { backgroundColor: color.card, borderWidth: 1.5, borderColor: color.danger },
+  buttonText: { color: color.ink, fontSize: 16, fontWeight: "700", textAlign: "center" },
+  label: { color: color.ink, fontWeight: "700", marginBottom: space(1.5), fontSize: 14 },
   input: {
     backgroundColor: color.card,
     borderWidth: 1.5,
@@ -254,58 +628,108 @@ export const s = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: space(4),
     paddingVertical: space(3),
+    minHeight: 48,
     fontSize: 16,
     color: color.ink,
   },
-  card: { backgroundColor: color.card, borderRadius: 16, padding: space(4), borderWidth: 1, borderColor: color.line },
-  receipt: {
-    backgroundColor: color.card,
-    borderRadius: 6,
-    padding: space(4),
-    borderWidth: 1,
-    borderColor: color.line,
+  card: { backgroundColor: color.card, borderRadius: 16, padding: space(4), borderWidth: 1, borderColor: color.line, gap: space(1) },
+  cardField: { backgroundColor: color.field, borderColor: color.field },
+  receiptWrap: {
     shadowColor: "#3a2e10",
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
-  receiptHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space(2) },
-  receiptTitle: { flex: 1, fontFamily: font.serif, fontSize: 18, color: color.ink, lineHeight: 23 },
+  receipt: {
+    backgroundColor: color.card,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+    padding: space(4),
+    paddingBottom: space(5),
+  },
+  receiptKicker: { fontFamily: font.mono, fontSize: 10, letterSpacing: 1.4, color: color.saffronInk, marginBottom: space(1) },
+  receiptHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: space(3) },
+  receiptTitle: { flex: 1, fontFamily: font.serif, fontSize: 19, color: color.ink, lineHeight: 25 },
+  receiptFooter: { fontFamily: font.mono, fontSize: 10, letterSpacing: 1.2, color: color.muted },
   stamp: {
-    color: color.field,
     borderWidth: 1.5,
-    borderColor: color.field,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 1,
+    overflow: "hidden",
     transform: [{ rotate: "-4deg" }],
   },
-  dash: { borderBottomWidth: 1, borderStyle: "dashed", borderColor: color.muted, marginVertical: space(3), opacity: 0.5 },
+  dash: { borderBottomWidth: 1, borderStyle: "dashed", borderColor: color.muted, marginVertical: space(3), opacity: 0.45 },
+  line: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    gap: space(3),
+    paddingVertical: space(1.5),
+    borderBottomWidth: 1,
+    borderBottomColor: "#efe5cc",
+  },
+  lineLabel: { flex: 1, color: color.ink, fontSize: 14 },
+  lineValue: { fontFamily: font.mono, color: color.ink, fontSize: 14, textAlign: "right", flexShrink: 1 },
+  figureLabel: { color: color.muted, fontSize: 13, fontWeight: "600" },
+  figure: { fontFamily: font.serif, color: color.field },
   chip: {
-    paddingHorizontal: space(3.5),
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: space(4),
     paddingVertical: space(2),
     borderRadius: 999,
     borderWidth: 1.5,
     borderColor: color.field,
     backgroundColor: color.card,
+    maxWidth: "100%",
   },
   chipActive: { backgroundColor: color.field },
   chipText: { color: color.field, fontWeight: "600", fontSize: 14 },
+  segment: { flexDirection: "row", backgroundColor: "#e9dec3", borderRadius: 14, padding: 3, gap: 3 },
+  segmentItem: { flex: 1, minHeight: 42, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: space(2) },
+  segmentOn: { backgroundColor: color.field },
+  segmentText: { color: color.field, fontWeight: "700", fontSize: 14 },
+  toggle: { flexDirection: "row", alignItems: "center", gap: space(3), minHeight: 48 },
+  box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.field, alignItems: "center", justifyContent: "center", backgroundColor: color.card },
+  boxOn: { backgroundColor: color.field },
+  listItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space(3),
+    minHeight: 60,
+    paddingVertical: space(3),
+    paddingHorizontal: space(1),
+    borderBottomWidth: 1,
+    borderBottomColor: color.line,
+  },
+  listTitle: { color: color.ink, fontSize: 16, fontWeight: "600" },
+  chevron: { color: color.saffronInk, fontSize: 24, fontWeight: "300" },
+  meta: { fontFamily: font.mono, fontSize: 11, color: color.muted, letterSpacing: 0.4 },
+  disclosure: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: color.line },
+  disclosureHead: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  disclosureTitle: { color: color.ink, fontSize: 15, fontWeight: "700" },
+  notice: { backgroundColor: color.card, borderLeftWidth: 4, borderRadius: 8, padding: space(3) },
+  empty: { alignItems: "center", gap: space(2), paddingVertical: space(8), paddingHorizontal: space(4) },
+  emptyMark: { fontFamily: font.serif, fontSize: 40, color: color.saffron },
+  emptyTitle: { fontFamily: font.serif, fontSize: 22, color: color.ink, textAlign: "center" },
+  sectionKicker: { fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.saffronInk, marginTop: space(2) },
   muted: { color: color.muted, fontSize: 14, lineHeight: 20 },
   p: { color: color.ink, fontSize: 15, lineHeight: 22 },
-  h: { fontFamily: font.serif, fontSize: 21, color: color.ink, marginTop: space(2) },
+  h: { fontFamily: font.serif, fontSize: 22, color: color.ink, marginTop: space(3) },
   error: { color: color.danger, fontWeight: "600", fontSize: 14 },
-  barLabelRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 3, gap: space(2) },
+  barLabelRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4, gap: space(2) },
   barLabel: { flex: 1, color: color.ink, fontSize: 13 },
   barValue: { fontFamily: font.mono, color: color.ink, fontSize: 13 },
   barTrack: { height: 10, backgroundColor: "#ebe1c8", borderRadius: 5, overflow: "hidden" },
   barFill: { height: 10, backgroundColor: color.field, borderRadius: 5 },
   tr: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: color.line },
-  td: { width: 120, paddingVertical: space(2), paddingRight: space(2), fontFamily: font.mono, fontSize: 12, color: color.ink },
+  td: { width: 124, paddingVertical: space(2), paddingHorizontal: space(1.5), fontFamily: font.mono, fontSize: 12, color: color.ink },
+  tdNum: { textAlign: "right" },
   th: { fontFamily: undefined, fontWeight: "700" },
   row: { flexDirection: "row", flexWrap: "wrap", gap: space(2) },
 });
