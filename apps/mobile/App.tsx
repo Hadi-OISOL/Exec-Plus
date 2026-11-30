@@ -2,12 +2,33 @@
 What it does: Restores the secure session, asks new users the profile questions once, shows the single chat-style main screen and the pages opened from its menu, with Android back support. */
 
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useState } from "react";
+import { ReactElement, useCallback, useEffect, useState } from "react";
 import { BackHandler, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { api, ApiError, loadToken, saveToken } from "./src/api";
+import type { Source } from "./src/api";
 import { Focus, NavContext, Route } from "./src/nav";
 import { AccountScreen } from "./src/screens/Account";
+import { AdminScreen } from "./src/screens/Admin";
+import { AnomaliesScreen } from "./src/screens/Anomalies";
+import { BuilderScreen } from "./src/screens/Builder";
+import { ChatsScreen } from "./src/screens/Chats";
+import { DecisionsScreen } from "./src/screens/Decisions";
+import { DocumentsScreen } from "./src/screens/Documents";
+import { DriversScreen } from "./src/screens/Drivers";
+import { ForecastsScreen } from "./src/screens/Forecasts";
+import { IntegrationsScreen } from "./src/screens/Integrations";
+import { MeaningScreen } from "./src/screens/Meaning";
+import { OrganizationsScreen } from "./src/screens/Organizations";
+import { PrepareScreen } from "./src/screens/Prepare";
+import { RefreshScreen } from "./src/screens/Refresh";
+import { SavedScreen } from "./src/screens/Saved";
+import { SearchScreen } from "./src/screens/Search";
+import { SecurityScreen } from "./src/screens/Security";
+import { SourcesScreen } from "./src/screens/Sources";
+import { StudiesScreen } from "./src/screens/Studies";
+import { UsageScreen } from "./src/screens/Usage";
+import { WorkspacesScreen } from "./src/screens/Workspaces";
 import { AuthScreen } from "./src/screens/Auth";
 import { RecommendationsScreen, ScenariosScreen, SupportScreen, TeamScreen } from "./src/screens/Features";
 import { FilesScreen } from "./src/screens/Files";
@@ -15,7 +36,7 @@ import { MainScreen } from "./src/screens/Main";
 import { ProfileScreen } from "./src/screens/Profile";
 import { AuditScreen, MemoryScreen } from "./src/screens/Workspace";
 import { color } from "./src/theme";
-import { Loading } from "./src/ui";
+import { Empty, Loading, Screen } from "./src/ui";
 
 type Session = { workspaceId: string; profilePending: boolean };
 const START: Focus = { mode: "chat", tab: "insights", chatKey: 0 };
@@ -116,28 +137,56 @@ function Root() {
   return (
     <NavContext.Provider value={nav}>
       <View style={{ flex: 1, backgroundColor: color.field }}>
-        {route.name === "main" ? (
-          <MainScreen focus={focus} setFocus={setFocus} />
-        ) : route.name === "files" ? (
-          <FilesScreen />
-        ) : route.name === "memory" ? (
-          <MemoryScreen />
-        ) : route.name === "audit" ? (
-          <AuditScreen />
-        ) : route.name === "account" ? (
-          <AccountScreen />
-        ) : route.name === "profile" ? (
-          <ProfileScreen onDone={back} />
-        ) : route.name === "team" ? (
-          <TeamScreen workspaceId={session.workspaceId} />
-        ) : route.name === "support" ? (
-          <SupportScreen workspaceId={session.workspaceId} />
-        ) : route.name === "scenarios" ? (
-          <ScenariosScreen source={route.source!} />
-        ) : (
-          <RecommendationsScreen source={route.source!} />
-        )}
+        {route.name === "main" ? <MainScreen focus={focus} setFocus={setFocus} /> : renderRoute(route, session.workspaceId, back)}
       </View>
     </NavContext.Provider>
   );
 }
+
+function renderRoute(route: Route, workspaceId: string, back: () => void) {
+  const plain: Record<string, () => ReactElement> = {
+    files: () => <FilesScreen />,
+    memory: () => <MemoryScreen />,
+    audit: () => <AuditScreen />,
+    account: () => <AccountScreen />,
+    profile: () => <ProfileScreen onDone={back} />,
+    team: () => <TeamScreen workspaceId={workspaceId} />,
+    support: () => <SupportScreen workspaceId={workspaceId} />,
+    chats: () => <ChatsScreen />,
+    search: () => <SearchScreen />,
+    sources: () => <SourcesScreen source={route.source} />,
+    security: () => <SecurityScreen />,
+    workspaces: () => <WorkspacesScreen />,
+    usage: () => <UsageScreen />,
+    integrations: () => <IntegrationsScreen />,
+    organizations: () => <OrganizationsScreen />,
+    admin: () => <AdminScreen />,
+  };
+  const withSource: Record<string, (source: Source) => ReactElement> = {
+    scenarios: (source) => <ScenariosScreen source={source} />,
+    recommendations: (source) => <RecommendationsScreen source={source} />,
+    prepare: (source) => <PrepareScreen source={source} />,
+    meaning: (source) => <MeaningScreen source={source} />,
+    documents: (source) => <DocumentsScreen source={source} />,
+    saved: (source) => <SavedScreen source={source} />,
+    studies: (source) => <StudiesScreen source={source} />,
+    builder: (source) => <BuilderScreen source={source} />,
+    forecasts: (source) => <ForecastsScreen source={source} />,
+    anomalies: (source) => <AnomaliesScreen source={source} />,
+    drivers: (source) => <DriversScreen source={source} />,
+    decisions: (source) => <DecisionsScreen source={source} />,
+    refresh: (source) => <RefreshScreen source={source} />,
+  };
+  if (plain[route.name]) return plain[route.name]();
+  if (route.source && withSource[route.name]) return withSource[route.name](route.source);
+  return <MainFallback onBack={back} />;
+}
+
+function MainFallback({ onBack }: { onBack: () => void }) {
+  return (
+    <Screen kicker="Osalytix" title="Open a file first" onBack={onBack}>
+      <Empty title="This page needs a file." text="Choose a file from the top of the main screen, then try again." action="Go back" onAction={onBack} />
+    </Screen>
+  );
+}
+

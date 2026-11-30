@@ -61,7 +61,9 @@ export function AccountScreen() {
       <H>Settings</H>
       <Button kind="secondary" label="Redo the get-to-know-you questions" onPress={() => nav.push({ name: "profile" })} />
       <Button kind="secondary" label="Open Osalytix on the web" onPress={() => Linking.openURL(SITE)} />
-      <P muted>Forecasts, what-if scenarios, exports, connectors and team settings are on the website for now.</P>
+      <Button kind="secondary" label="Sign-in & security" onPress={() => nav.push({ name: "security" })} />
+      <Button kind="secondary" label="Workspaces & access" onPress={() => nav.push({ name: "workspaces" })} />
+      <Button kind="secondary" label="Usage & retention" onPress={() => nav.push({ name: "usage" })} />
       <Button label="Sign out" onPress={nav.signOut} />
     </Screen>
   );

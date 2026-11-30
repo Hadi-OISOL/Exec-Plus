@@ -22,6 +22,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
   const [me, setMe] = useState<{ display_name: string; email: string } | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [picker, setPicker] = useState(false);
+  const [staff, setStaff] = useState<string | null>(null);
   const source = focus.source;
   const gate = useFileGate(source, focus.fresh);
 
@@ -37,6 +38,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
       })
       .catch(() => setFiles([]));
     api<{ display_name: string; email: string }>("/auth/me").then(setMe).catch(() => undefined);
+    api<{ role: string | null }>("/admin/access").then((r) => setStaff(r.role)).catch(() => setStaff(null));
     loadThreads();
   }, [nav.workspaceId]);
 
@@ -149,9 +151,9 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
           <Button label="+  New chat" onPress={() => open({ mode: "chat" })} style={{ marginTop: space(4) }} />
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: space(3), paddingBottom: insets.bottom + space(8) }}>
-          <Section title="Chats" />
-          {threads.length === 0 ? <DrawerText>No chats yet.</DrawerText> : null}
-          {threads.slice(0, 30).map((t) => (
+          <Section title="Recent chats" />
+          {threads.length === 0 ? <DrawerText>No chats yet. Ask your first question.</DrawerText> : null}
+          {threads.slice(0, 8).map((t) => (
             <DrawerItem
               key={t.id}
               label={t.title || "Untitled chat"}
@@ -160,25 +162,57 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
               onPress={() => open({ mode: "chat", threadId: t.id, source: files?.find((f) => f.upload.id === t.upload_id) ?? source })}
             />
           ))}
-          <Section title="Analytics" />
+          <DrawerItem label="All chats" glyph="❝" onPress={() => go({ name: "chats" })} />
+          <Section title="Analyze this file" />
           {FILE_TABS.map(([tab, label]) => (
             <DrawerItem key={tab} label={label} active={focus.mode === "analytics" && focus.tab === tab} onPress={() => open({ mode: "analytics", tab })} />
           ))}
           {source ? (
             <>
-              <DrawerItem label="What-if scenarios" onPress={() => go({ name: "scenarios", source })} />
-              <DrawerItem label="Recommendations" onPress={() => go({ name: "recommendations", source })} />
+              {(
+                [
+                  ["forecasts", "Forecasts"],
+                  ["anomalies", "Unusual values & anomalies"],
+                  ["drivers", "Explain a change"],
+                  ["scenarios", "What-if scenarios"],
+                  ["recommendations", "Budget recommendations"],
+                  ["decisions", "More decision tools"],
+                  ["builder", "Dashboard builder"],
+                ] as const
+              ).map(([name, label]) => (
+                <DrawerItem key={name} label={label} onPress={() => go({ name, source })} />
+              ))}
+              <Section title="Library" />
+              <DrawerItem label="Studies & dashboards" onPress={() => go({ name: "studies", source })} />
+              <DrawerItem label="Saved work" onPress={() => go({ name: "saved", source })} />
+              <DrawerItem label="Refresh & alerts" onPress={() => go({ name: "refresh", source })} />
             </>
           ) : null}
           <Section title="Data" />
           <DrawerItem label="Switch file" onPress={() => { setDrawer(false); setPicker(true); }} />
           <DrawerItem label="Upload or manage files" onPress={() => go({ name: "files" })} />
+          <DrawerItem label="Search data" onPress={() => go({ name: "search" })} />
+          {source ? (
+            <>
+              <DrawerItem label="Prepare data" onPress={() => go({ name: "prepare", source })} />
+              <DrawerItem label="Data meaning" onPress={() => go({ name: "meaning", source })} />
+              <DrawerItem label="Documents" onPress={() => go({ name: "documents", source })} />
+            </>
+          ) : null}
+          <DrawerItem label="Connect sources" onPress={() => go({ name: "sources", source })} />
           <Section title="Workspace" />
-          <DrawerItem label="My memory" onPress={() => go({ name: "memory" })} />
           <DrawerItem label="Team" onPress={() => go({ name: "team" })} />
+          <DrawerItem label="Workspaces & access" onPress={() => go({ name: "workspaces" })} />
+          <DrawerItem label="Organization & departments" onPress={() => go({ name: "organizations" })} />
+          <DrawerItem label="Connect your own tools" onPress={() => go({ name: "integrations" })} />
+          <DrawerItem label="Usage & retention" onPress={() => go({ name: "usage" })} />
+          <Section title="You" />
+          <DrawerItem label="My memory" onPress={() => go({ name: "memory" })} />
           <DrawerItem label="Activity history" onPress={() => go({ name: "audit" })} />
-          <DrawerItem label="Help and support" onPress={() => go({ name: "support" })} />
+          <DrawerItem label="Sign-in & security" onPress={() => go({ name: "security" })} />
           <DrawerItem label="Plan, usage and account" onPress={() => go({ name: "account" })} />
+          <DrawerItem label="Help and support" onPress={() => go({ name: "support" })} />
+          {staff ? <DrawerItem label="Admin console" hint={`Staff · ${staff}`} onPress={() => go({ name: "admin" })} /> : null}
           <DrawerItem label="Sign out" onPress={nav.signOut} />
         </ScrollView>
       </Drawer>
@@ -257,23 +291,29 @@ function DrawerText({ children }: { children: ReactNode }) {
   return <Text style={{ color: color.mint, marginLeft: space(2), opacity: 0.8 }}>{children}</Text>;
 }
 
-function DrawerItem({ label, hint, active, onPress }: { label: string; hint?: string; active?: boolean; onPress: () => void }) {
+function DrawerItem({ label, hint, active, glyph, onPress }: { label: string; hint?: string; active?: boolean; glyph?: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
       style={({ pressed }) => ({
-        paddingVertical: space(2.5),
-        paddingHorizontal: space(2),
-        borderRadius: 10,
-        backgroundColor: active ? color.fieldSoft : pressed ? "rgba(255,255,255,0.06)" : "transparent",
+        minHeight: 44,
+        justifyContent: "center",
+        paddingVertical: space(2),
+        paddingHorizontal: space(3),
+        borderRadius: 12,
+        borderLeftWidth: 3,
+        borderLeftColor: active ? color.saffron : "transparent",
+        backgroundColor: active ? color.fieldSoft : pressed ? "rgba(255,255,255,0.07)" : "transparent",
       })}
     >
       <Text style={{ color: color.paper, fontSize: 15, fontWeight: active ? "700" : "500" }} numberOfLines={1}>
+        {glyph ? <Text style={{ color: color.saffron }}>{glyph}  </Text> : null}
         {label}
       </Text>
       {hint ? (
-        <Text style={{ color: color.mint, fontSize: 12, opacity: 0.85 }} numberOfLines={1}>
+        <Text style={{ color: color.mint, fontSize: 12, opacity: 0.9 }} numberOfLines={1}>
           {hint}
         </Text>
       ) : null}

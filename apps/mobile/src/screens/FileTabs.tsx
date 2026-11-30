@@ -4,6 +4,7 @@ What it does: Loads findings, hypothesis checks, unusual values, data quality, f
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { api, rootOf, Source } from "../api";
+import { useNav } from "../nav";
 import { color, font, space } from "../theme";
 import { Bars, Button, Card, Chip, ErrorText, Field, H, Loading, P, Receipt, Table, exact, s } from "../ui";
 
@@ -103,6 +104,7 @@ export function Unusual({ source }: { source: Source }) {
     limitations: string[];
     message?: string;
   };
+  const nav = useNav();
   const [scan, setScan] = useState<Scan | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -139,6 +141,7 @@ export function Unusual({ source }: { source: Source }) {
       ) : null}
       <Limits items={scan.limitations} />
       <Button kind="secondary" label="Scan again" onPress={run} busy={busy} />
+      <Button kind="ghost" label="More anomaly checks ›" onPress={() => nav.push({ name: "anomalies", source })} />
     </>
   );
 }
@@ -190,6 +193,7 @@ export function Forecast({ source, onReview }: { source: Source; onReview: () =>
     blockers: { code: string; message: string }[];
     quick_start?: { kind: string; message: string; metric?: string; [k: string]: unknown };
   };
+  const nav = useNav();
   const dataset = `/workspaces/${source.workspaceId}/datasets/${source.datasetId}`;
   const [options, setOptions] = useState<Options | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);
@@ -252,6 +256,7 @@ export function Forecast({ source, onReview }: { source: Source; onReview: () =>
           <Button kind="secondary" label="Answer the file questions first" onPress={onReview} style={{ marginTop: space(3) }} />
         ) : null}
       </Card>
+      <Button kind="secondary" label="Set up your own forecast" onPress={() => nav.push({ name: "forecasts", source })} />
       {options.blockers.map((b) => <P key={b.code} muted>{b.message}</P>)}
       <ErrorText text={error} />
       {shown && (
