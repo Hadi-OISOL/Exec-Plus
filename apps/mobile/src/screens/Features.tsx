@@ -1,11 +1,9 @@
-/* Use case: Website-only Osalytix features brought to the phone app: what-if scenarios, budget recommendations, team, support and PDF export.
-What it does: Calls the live decision-analysis, members/invitations, support-ticket and answer PDF routes and shows the server's exact results. */
+/* Use case: Website-only Osalytix features brought to the phone app: what-if scenarios, budget recommendations, team and support.
+What it does: Calls the live decision-analysis, members/invitations and support-ticket routes and shows the server's exact results. */
 
-import { File, Paths } from "expo-file-system";
-import * as Sharing from "expo-sharing";
 import { useEffect, useState } from "react";
 import { Share, Text, View } from "react-native";
-import { SITE, api, loadToken, rootOf, Source } from "../api";
+import { SITE, api, rootOf, Source } from "../api";
 import { useNav } from "../nav";
 import { color, font, space } from "../theme";
 import { Bars, Button, Card, Chip, ErrorText, Field, H, Loading, P, Receipt, Screen, Table, exact, s } from "../ui";
@@ -514,37 +512,5 @@ export function SupportScreen({ workspaceId }: { workspaceId: string }) {
         />
       ))}
     </Screen>
-  );
-}
-
-export function ExportButton({ workspaceId, threadId, turnId }: { workspaceId: string; threadId: string; turnId: string }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  async function download() {
-    setBusy(true);
-    setError("");
-    try {
-      const token = await loadToken();
-      if (!token) throw new Error("Please sign in again.");
-      const file = await File.downloadFileAsync(
-        `${SITE}/api/workspaces/${workspaceId}/threads/${threadId}/turns/${turnId}/export.pdf`,
-        new File(Paths.cache, `osalytix-answer-${turnId}.pdf`),
-        { headers: { Authorization: `Bearer ${token}`, Origin: SITE, Accept: "application/pdf" }, idempotent: true },
-      );
-      if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing is not available on this device.");
-      await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf", dialogTitle: "Osalytix answer" });
-    } catch (cause) {
-      setError(why(cause, "This answer could not be downloaded. Please try again."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <View style={{ gap: space(1) }}>
-      <Button kind="ghost" label="Save as PDF" onPress={download} busy={busy} />
-      <ErrorText text={error} />
-    </View>
   );
 }

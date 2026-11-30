@@ -516,7 +516,7 @@ export function exact(value: unknown) {
   const text = String(value);
   if (!/^-?\d+(\.\d+)?$/.test(text)) return text;
   const [whole, part] = text.split(".");
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const grouped = whole.replace(/^-/, "").length > 4 ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : whole;
   const trimmed = part ? part.replace(/0+$/, "") : "";
   return trimmed ? `${grouped}.${trimmed}` : grouped;
 }

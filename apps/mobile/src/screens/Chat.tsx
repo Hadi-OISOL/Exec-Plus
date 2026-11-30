@@ -260,7 +260,7 @@ export function ChatView({
           placeholderTextColor={color.muted}
           multiline
           maxLength={500}
-          style={[s.input, { flex: 1, maxHeight: 120 }]}
+          style={[s.input, { flex: 1, maxHeight: 120, borderRadius: 22 }]}
           accessibilityLabel="Your question"
         />
         <Button label="Ask" onPress={() => send(text)} busy={!!pending} disabled={!text.trim()} style={{ minWidth: 72 }} />

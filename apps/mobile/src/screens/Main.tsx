@@ -61,11 +61,23 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
   if (files === null || (files.length && !source)) content = <Loading label="Opening your workspace…" />;
   else if (!files.length || !source)
     content = (
-      <View style={{ padding: space(5), gap: space(4), marginTop: space(10) }}>
-        <Text style={{ fontFamily: font.serif, fontSize: 28, color: color.ink }}>Start with one file.</Text>
-        <P muted>Upload a spreadsheet or try a sample. Osalytix reads it, asks a few questions and then answers in plain words.</P>
+      <ScrollView contentContainerStyle={{ padding: space(6), gap: space(4), paddingTop: space(12) }}>
+        <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.saffronInk }}>STEP 1 OF 3</Text>
+        <Text style={{ fontFamily: font.serif, fontSize: 32, lineHeight: 38, color: color.ink }} accessibilityRole="header">
+          Every answer starts with one file.
+        </Text>
+        <P muted>Upload a spreadsheet or try a fictional sample. Osalytix reads it, asks a few short questions, then answers in plain words with the exact figures.</P>
+        <View style={{ flexDirection: "row", gap: space(2), marginVertical: space(2) }}>
+          {["Upload", "Answer a few questions", "Ask anything"].map((step, i) => (
+            <View key={step} style={{ flex: 1, borderTopWidth: 3, borderTopColor: i === 0 ? color.saffron : color.line, paddingTop: space(2) }}>
+              <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted }}>0{i + 1}</Text>
+              <Text style={{ color: color.ink, fontSize: 13, fontWeight: "600" }}>{step}</Text>
+            </View>
+          ))}
+        </View>
         <Button label="Add a file" onPress={() => go({ name: "files" })} />
-      </View>
+        <Button kind="ghost" label="Connect a database or Google Sheet" onPress={() => go({ name: "sources" })} />
+      </ScrollView>
     );
   else if (gate.phase === "checking") content = <Loading label="Reading your file…" />;
   else if (focus.mode === "chat")
@@ -97,11 +109,24 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
           onPress={() => setPicker(true)}
           accessibilityRole="button"
           accessibilityLabel="Choose a file"
-          style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1.5) }}
+          style={({ pressed }) => ({
+            flex: 1,
+            minHeight: 44,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: space(1.5),
+            borderRadius: 22,
+            paddingHorizontal: space(3),
+            backgroundColor: pressed ? color.fieldSoft : "rgba(255,255,255,0.06)",
+          })}
         >
-          <Text style={{ color: color.paper, fontFamily: font.serif, fontSize: 18, maxWidth: "85%" }} numberOfLines={1}>
-            {source?.datasetName ?? "Osalytix"}
-          </Text>
+          <View style={{ alignItems: "center", flexShrink: 1 }}>
+            <Text style={{ color: color.mint, fontFamily: font.mono, fontSize: 9, letterSpacing: 1.4 }}>{source ? "FILE" : "OSALYTIX"}</Text>
+            <Text style={{ color: color.paper, fontFamily: font.serif, fontSize: 17 }} numberOfLines={1}>
+              {source?.datasetName ?? "No file yet"}
+            </Text>
+          </View>
           <Text style={{ color: color.saffron, fontSize: 14 }}>▾</Text>
         </Pressable>
         <IconButton label="New chat" glyph="✎" onPress={() => open({ mode: "chat" })} />
@@ -248,7 +273,7 @@ function IconButton({ label, glyph, onPress }: { label: string; glyph: string; o
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
-      style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? color.fieldSoft : "transparent" })}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? color.fieldSoft : "transparent" })}
     >
       <Text style={{ color: color.paper, fontSize: 22 }}>{glyph}</Text>
     </Pressable>
