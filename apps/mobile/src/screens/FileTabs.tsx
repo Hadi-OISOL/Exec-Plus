@@ -6,7 +6,7 @@ import { Text, View } from "react-native";
 import { api, rootOf, Source } from "../api";
 import { useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Bars, Button, Card, Chip, ErrorText, Field, H, Loading, P, Receipt, Table, exact, s } from "../ui";
+import { Bars, Button, Card, Chip, Disclosure, ErrorText, Field, H, Line, Loading, Notice, P, Pick, Receipt, Table, exact, s, why } from "../ui";
 
 type Ask = (question: string) => void;
 
@@ -356,6 +356,61 @@ export function About({ source, ask }: { source: Source; ask: Ask }) {
           {saved ? <P muted>{saved}</P> : null}
         </Receipt>
       )}
+    </>
+  );
+}
+
+const FEATURES = ["profile", "dashboard", "question", "knowledge", "report", "onboarding"];
+const KINDS = ["helpful", "confusing", "incorrect", "slow", "missing_feature"];
+
+export function CloserLook({ source }: { source: Source }) {
+  type Insight = { rank: number; text: string; next_step: string; evidence: { revision_id: string } };
+  const workspace = `/workspaces/${source.workspaceId}`;
+  const facts = useLoad(() => api<Insight[]>(`${rootOf(source)}/insights`), [source.upload.id]);
+  const steps = useLoad(() => api<{ checklist: { id: string; complete: boolean }[] }>(`${workspace}/onboarding`), [workspace]);
+  const [feature, setFeature] = useState("dashboard");
+  const [category, setCategory] = useState("helpful");
+  const [rating, setRating] = useState("5");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send() {
+    setBusy(true);
+    setNote("");
+    try {
+      await api(`${workspace}/feedback`, { body: { feature, category, rating: Number(rating) } });
+      setNote("Feedback recorded without any of your data values.");
+    } catch (cause) {
+      setNote(why(cause, "Could not record feedback."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (facts.error) return <ErrorText text={facts.error} />;
+  if (!facts.data) return <Loading label="Ranking what is worth a closer look…" />;
+  return (
+    <>
+      <P muted>Ranked from your data profile.</P>
+      {facts.data.map((fact) => (
+        <Receipt key={fact.rank} kicker={`No. ${fact.rank}`} title={fact.text} footer={`Source revision ${fact.evidence.revision_id.slice(0, 8)}`}>
+          <P>{fact.next_step}</P>
+        </Receipt>
+      ))}
+      {steps.data?.checklist.length ? (
+        <Disclosure title="Your next steps">
+          {steps.data.checklist.map((step) => (
+            <Line key={step.id} label={step.id.replace(/_/g, " ")} value={step.complete ? "Done" : "Next"} />
+          ))}
+        </Disclosure>
+      ) : null}
+      <Disclosure title="Tell us how Osalytix is doing">
+        <Pick label="About" options={FEATURES} value={feature} onChange={setFeature} />
+        <Pick label="Rating" options={["5", "4", "3", "2", "1"]} value={rating} onChange={setRating} />
+        <Pick label="It was" options={KINDS} value={category} onChange={setCategory} />
+        <Button label="Send feedback" onPress={send} busy={busy} />
+        <Notice text={note} />
+      </Disclosure>
     </>
   );
 }

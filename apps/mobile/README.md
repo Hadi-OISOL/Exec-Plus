@@ -20,17 +20,24 @@ iPhone: with the Camera app). Expo Go must support SDK 58.
 
 ## What is in the app
 
-- Sign in / create account (email + password), get-to-know-you questions
-- Files: upload any supported file (up to 500 MB) or a fictional sample
-- File questions first (units from a suggested-unit list), then insights and the auto dashboard
-- Ask Osalytix: chat with exact tables, bars, follow-ups and clarification choices
-- Chat history, plan usage and sign out
+Almost every website workspace feature, reached from the ☰ drawer. `PARITY.md` lists each
+website feature, its API endpoints and its phone status (including what stays on the website).
 
-Forecasts, what-if scenarios, exports, connectors and team settings stay on the website for now.
+- Sign in / create account / Google, get-to-know-you questions, sign-in & security
+- Files: upload, samples, sheet choice, prepare and clean data, data meaning, documents, search,
+  connected sources (databases; Google Sheets once connected on the website)
+- Analytics tabs per file: insights, auto dashboard, findings, worth a closer look, checks,
+  unusual values, forecast, data quality, about this data
+- Ask Osalytix: chat with exact figures, tables, bars and trend lines, evidence, save, and
+  PDF / Excel / CSV / chart downloads; all chats with search, rename and hide
+- Forecasts, anomaly checks, explain a change, what-if, budget and other decision tools,
+  dashboard builder, studies & boards, saved work and daily reports, refresh & alerts
+- Team, workspaces & access, organizations, own-tool integrations, usage, memory,
+  activity history, support, and a staff-only admin console
 
 ## Checks
 
 ```bash
 npx tsc --noEmit
-npx expo export --platform android --output-dir /tmp/osalytix-export
+npx expo export --platform ios --output-dir /tmp/mobile-export
 ```

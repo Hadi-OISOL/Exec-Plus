@@ -8,13 +8,14 @@ import { api, rootOf, Source } from "../api";
 import { color, font, space } from "../theme";
 import { Bars, Card, Chip, ErrorText, Loading, P, Receipt, exact, s } from "../ui";
 import type { Brief } from "./FileQuestions";
-import { About, Checks, Findings, Forecast, Quality, Unusual } from "./FileTabs";
+import { About, Checks, CloserLook, Findings, Forecast, Quality, Unusual } from "./FileTabs";
 
-export type FileTab = "insights" | "dashboard" | "findings" | "checks" | "unusual" | "forecast" | "quality" | "about";
+export type FileTab = "insights" | "dashboard" | "findings" | "closer" | "checks" | "unusual" | "forecast" | "quality" | "about";
 export const FILE_TABS: [FileTab, string][] = [
   ["insights", "Insights"],
   ["dashboard", "Dashboard"],
   ["findings", "Findings"],
+  ["closer", "Worth a closer look"],
   ["checks", "Checks"],
   ["unusual", "Unusual values"],
   ["forecast", "Forecast"],
@@ -126,6 +127,8 @@ export function FileAnalytics({
       <ErrorText text={error} />
       {tab === "findings" ? (
         <Findings source={source} ask={ask} />
+      ) : tab === "closer" ? (
+        <CloserLook source={source} />
       ) : tab === "checks" ? (
         <Checks source={source} />
       ) : tab === "unusual" ? (
