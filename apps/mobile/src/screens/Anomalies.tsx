@@ -102,9 +102,8 @@ const fraction = (v: Fraction | null | undefined) => (v ? `${v.display_exact ? "
 const words = (v: string) => v.replace(/_/g, " ");
 
 function methodOf(run: RunSummary): Method | null {
-  if (run.kind === "robust_distribution") return "snapshot";
   for (const [key, ids] of Object.entries(IDS)) if (ids.includes(run.method_version ?? "")) return key as Method;
-  return null;
+  return run.kind === "robust_distribution" ? "snapshot" : null;
 }
 
 function PickPairs({ label, options, value, onChange }: { label: string; options: [string, string][]; value: string; onChange: (v: string) => void }) {

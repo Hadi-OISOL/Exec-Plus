@@ -151,9 +151,10 @@ export function ChatView({
   const [error, setError] = useState("");
   const scroll = useRef<ScrollViewInstance>(null);
   const asked = useRef(false);
+  const created = useRef("");
 
   useEffect(() => {
-    if (!initialThread) return;
+    if (!initialThread || initialThread === created.current) return;
     (async () => {
       try {
         const thread = await api<{ title: string; turns: Turn[] }>(`/workspaces/${workspaceId}/threads/${initialThread}`);
@@ -196,6 +197,7 @@ export function ChatView({
       if (!tid) {
         if (!source) throw new Error("Open a file first.");
         tid = (await api<{ id: string }>(`${rootOf(source)}/threads`, { method: "POST" })).id;
+        created.current = tid;
         setThreadId(tid);
         onThread?.(tid);
       }

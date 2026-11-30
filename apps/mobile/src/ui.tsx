@@ -511,6 +511,10 @@ export function when(value: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+export function raw(value: unknown) {
+  return value === null || value === undefined || value === "" ? "—" : String(value);
+}
+
 export function exact(value: unknown) {
   if (value === null || value === undefined || value === "") return "—";
   const text = String(value);
@@ -590,7 +594,7 @@ export function Table({ columns, rows, limit = 50 }: { columns: string[]; rows: 
             <View key={i} style={[s.tr, i % 2 === 1 && { backgroundColor: "#f8f0dc" }]}>
               {row.map((cell, j) => (
                 <Text key={j} style={[s.td, numeric(cell) && s.tdNum]} numberOfLines={2} selectable>
-                  {exact(cell)}
+                  {raw(cell)}
                 </Text>
               ))}
             </View>

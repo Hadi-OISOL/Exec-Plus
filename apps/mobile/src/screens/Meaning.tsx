@@ -143,7 +143,7 @@ export function MeaningScreen({ source }: { source: Source }) {
     setDefinition(context.definition);
     setGoal(context.preference.goal);
     setSelected((current) => current || context.definition.columns[0]?.name || "");
-  }, [context]);
+  }, [context?.definition]);
 
   async function save(state: "confirmed" | "needs_review" | "rejected") {
     if (!context || !definition) return;
