@@ -1,23 +1,108 @@
 /* Use case: The chat area of the phone app's main screen: talk to Osalytix about one data file.
-What it does: Creates or reopens a private thread, sends questions to the live /ask endpoint and shows each answer as a receipt with exact tables, bars, clarification choices and follow-up questions. */
+What it does: Creates or reopens a private thread, sends questions to the live /ask endpoint and shows each answer as a receipt with exact figures, tables, bars or trend lines, compound results, patterns, data maps, quoted sources, calculation evidence, clarification choices, follow-ups, saving and PDF/Excel/CSV/PNG export. */
 
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
-import { api, newRequestId, rootOf, Source } from "../api";
+import { ActivityIndicator, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
+import { api, downloadAndShare, MIME, newRequestId, rootOf, Source } from "../api";
+import { useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Bars, Button, Chip, ErrorText, Loading, P, Receipt, Table, s } from "../ui";
-import { ExportButton } from "./Features";
+import {
+  Appear,
+  Bars,
+  Button,
+  Chip,
+  Choice,
+  Disclosure,
+  ErrorText,
+  Figure,
+  Line,
+  Lines,
+  Loading,
+  Notice,
+  P,
+  Receipt,
+  Table,
+  Toggle,
+  Trend,
+  exact,
+  s,
+  why,
+} from "../ui";
 
-type Answer = {
+type Cell = string | number | boolean | null;
+type Lineage = {
+  query_id: string;
+  dataset_name?: string;
+  metric: string;
+  aggregation: string;
+  records_analyzed: number;
+  grouping?: string[];
+  sql: string;
+  filters: string[];
+  model_route: string | null;
+  receipt?: { sources?: { revision_id: string; understanding_id?: string }[] };
+};
+type Numerical = {
+  label?: string;
+  value?: string | number;
+  columns?: string[];
+  rows?: Cell[][];
+  records_analyzed?: number;
+  matched_records?: number | null;
+  lineage?: Lineage;
+};
+type Finding = {
+  id: string;
+  title: string;
+  summary: string;
+  score: string;
+  support: number;
+  strength?: "strong" | "weak";
+  chart: { kind: string; x: string; y: string; points: { x: string; y: string; count?: number }[] };
+  notes: string[];
+};
+type Correlations = { pearson: string | null; spearman: string | null };
+type Patterns = {
+  status: string;
+  limitations: string[];
+  findings?: Finding[];
+  exploratory?: Finding[];
+  pooled?: { support: number; statistics: Correlations; notes: string[] } | null;
+  group_by?: string;
+  columns?: string[];
+  groups?: { id: string; label: string; rows: number; complete_pairs: number; status: string; statistics: Correlations | null }[];
+  target?: { column: string; value: string };
+  numeric?: { column: string; unit: string; target_mean: string | null; other_mean: string | null; difference: string | null; status: string }[];
+  suggestions?: string[];
+  reason?: string | null;
+};
+type Diagram = {
+  title: string;
+  description: string;
+  row_meaning: string;
+  total_fields: number;
+  shown_fields: number;
+  nodes: { id: string; kind: string; label: string; role: string; unit: string; currency: string; meaning: string }[];
+  limitations: string[];
+};
+type Citation = { chunk_id: string; name: string; text: string };
+type Action = { tool: string; label: string; metric?: string };
+type Answer = Numerical & {
   kind?: string;
   message?: string;
-  columns?: string[];
-  rows?: unknown[][];
-  value?: unknown;
-  records_analyzed?: number;
-  presentation?: { chart?: { type: string } | null; follow_ups?: string[] };
-  narrative?: { segments: { text: string }[] };
-  guidance?: { suggestions?: string[] };
+  data?: Answer | null;
+  additional_data?: Numerical[];
+  derived?: { formula: string; columns: string[]; rows: Cell[][] };
+  citations?: Citation[];
+  coverage?: string;
+  limitations?: string[];
+  patterns?: Patterns;
+  diagram?: Diagram;
+  report?: { label: string; download_url: string };
+  guidance?: { focus?: string; suggestions: string[]; definition_state: string; actions?: Action[] };
+  sources?: { revision_id: string; understanding_id?: string }[];
+  presentation?: { chart?: { type: string } | null; share_of_total?: { label: string; percent: string }[]; follow_ups?: string[] };
+  narrative?: { segments: { statement_id: string; text: string }[] };
 };
 type Turn = {
   id: string;
@@ -25,6 +110,7 @@ type Turn = {
   kind: string;
   status: string;
   message: string | null;
+  review?: string | null;
   clarification?: { choices: string[] } | null;
   answer?: Answer | null;
 };
@@ -33,6 +119,15 @@ function bodyOf(answer: unknown): Answer | null {
   if (!answer || typeof answer !== "object") return null;
   const value = answer as { answer?: Answer };
   return value.answer && typeof value.answer === "object" ? value.answer : (answer as Answer);
+}
+
+const flatten = (answer: Answer | null | undefined): Answer | null =>
+  answer?.data ? { ...answer, ...answer.data, data: undefined } : answer ?? null;
+
+function reviewNote(review: string | null | undefined) {
+  if (review === "passed") return "Checked: numbers match the data, filters applied.";
+  if (review?.startsWith("replanned:")) return "Checked: I corrected my plan to match your question before answering.";
+  return "";
 }
 
 export function ChatView({
@@ -64,6 +159,7 @@ export function ChatView({
         const thread = await api<{ title: string; turns: Turn[] }>(`/workspaces/${workspaceId}/threads/${initialThread}`);
         const loaded = await Promise.all(
           thread.turns.map(async (turn) => {
+            if (["ambiguous", "unsupported"].includes(turn.kind) || !["complete", "partial"].includes(turn.status)) return turn;
             try {
               const answer = await api(`/workspaces/${workspaceId}/threads/${initialThread}/turns/${turn.id}/answer`);
               return { ...turn, answer: bodyOf(answer) };
@@ -74,7 +170,7 @@ export function ChatView({
         );
         setTurns(loaded);
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "Could not open this chat.");
+        setError(why(cause, "Could not open this chat."));
       } finally {
         setLoading(false);
       }
@@ -94,6 +190,7 @@ export function ChatView({
     setError("");
     setText("");
     setPending(q);
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
     try {
       let tid = threadId;
       if (!tid) {
@@ -107,11 +204,11 @@ export function ChatView({
       });
       setTurns((all) => [...all, { ...result.turn, answer: result.answer }]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The question could not be answered.");
+      setError(why(cause, "The question could not be answered."));
       setText(q);
     } finally {
       setPending("");
-      setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 100);
+      setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 120);
     }
   }
 
@@ -119,101 +216,440 @@ export function ChatView({
 
   return (
     <View style={{ flex: 1 }}>
-        <ScrollView ref={scroll} contentContainerStyle={{ gap: space(4), padding: space(4), paddingBottom: space(6) }} keyboardShouldPersistTaps="handled">
-          {loading && <Loading label="Opening your chat…" />}
-          {!loading && turns.length === 0 && !pending && (
-            <>
-              <Text style={{ fontFamily: font.serif, fontSize: 26, color: color.ink, marginTop: space(6) }}>What would you like to know?</Text>
-              <P muted>Ask in your own words, in any language. Numbers are always calculated from your file{source ? ` "${source.datasetName}"` : ""}.</P>
-              <View style={s.row}>
-                {starters.map((item) => (
-                  <Chip key={item} label={item} onPress={() => send(item)} />
-                ))}
+      <ScrollView ref={scroll} contentContainerStyle={{ gap: space(5), padding: space(4), paddingBottom: space(6) }} keyboardShouldPersistTaps="handled">
+        {loading && <Loading label="Opening your chat…" />}
+        {!loading && turns.length === 0 && !pending && (
+          <Appear style={{ gap: space(3), marginTop: space(6) }}>
+            <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.saffronInk }}>ASK OSALYTIX</Text>
+            <Text style={{ fontFamily: font.serif, fontSize: 28, lineHeight: 34, color: color.ink }} accessibilityRole="header">
+              What would you like to know?
+            </Text>
+            <P muted>
+              Ask in your own words, in any language. Every number is calculated from your file{source ? ` "${source.datasetName}"` : ""}, then
+              double-checked.
+            </P>
+            <View style={[s.row, { marginTop: space(2) }]}>
+              {starters.map((item) => (
+                <Chip key={item} label={item} onPress={() => send(item)} />
+              ))}
+            </View>
+          </Appear>
+        )}
+        {turns.map((turn) => (
+          <TurnView key={turn.id} turn={turn} onAsk={send} busy={!!pending} workspaceId={workspaceId} threadId={threadId} source={source} />
+        ))}
+        {pending ? (
+          <Appear style={{ gap: space(2) }}>
+            <Question text={pending} />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space(3), padding: space(4), borderRadius: 6, borderWidth: 1, borderStyle: "dashed", borderColor: color.muted, backgroundColor: color.card }} accessibilityLiveRegion="polite">
+              <ActivityIndicator color={color.field} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.2, color: color.saffronInk }}>WORKING ON IT</Text>
+                <Text style={s.muted}>Planning, calculating and checking against your file…</Text>
               </View>
-            </>
-          )}
-          {turns.map((turn) => (
-            <TurnView key={turn.id} turn={turn} onAsk={send} workspaceId={workspaceId} threadId={threadId} />
-          ))}
-          {pending ? (
-            <>
-              <Question text={pending} />
-              <Loading label="Planning, calculating and checking…" />
-            </>
-          ) : null}
-          <ErrorText text={error} />
-        </ScrollView>
-        <View style={{ flexDirection: "row", gap: space(2), alignItems: "flex-end", padding: space(3), borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.paper }}>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder="Ask a question…"
-            placeholderTextColor={color.muted}
-            multiline
-            style={[s.input, { flex: 1, maxHeight: 120 }]}
-            accessibilityLabel="Your question"
-          />
-          <Button label="Ask" onPress={() => send(text)} busy={!!pending} disabled={!text.trim()} style={{ minWidth: 72 }} />
-        </View>
+            </View>
+          </Appear>
+        ) : null}
+        <ErrorText text={error} />
+      </ScrollView>
+      <View style={{ flexDirection: "row", gap: space(2), alignItems: "flex-end", padding: space(3), borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.paper }}>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder="Ask a question…"
+          placeholderTextColor={color.muted}
+          multiline
+          maxLength={500}
+          style={[s.input, { flex: 1, maxHeight: 120 }]}
+          accessibilityLabel="Your question"
+        />
+        <Button label="Ask" onPress={() => send(text)} busy={!!pending} disabled={!text.trim()} style={{ minWidth: 72 }} />
+      </View>
     </View>
   );
 }
 
 function Question({ text }: { text: string }) {
   return (
-    <View style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: color.field, borderRadius: 16, borderBottomRightRadius: 4, padding: space(3) }}>
+    <View
+      style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: color.field, borderRadius: 18, borderBottomRightRadius: 4, paddingVertical: space(3), paddingHorizontal: space(4) }}
+      accessibilityLabel={`You asked: ${text}`}
+    >
       <Text style={{ color: color.paper, fontSize: 15, lineHeight: 21 }}>{text}</Text>
     </View>
   );
 }
 
-function TurnView({ turn, onAsk, workspaceId, threadId }: { turn: Turn; onAsk: (q: string) => void; workspaceId: string; threadId: string }) {
-  const a = turn.answer ?? {};
-  const columns = a.columns ?? [];
-  const rows = a.rows ?? [];
-  const numeric = turn.kind === "numerical" && rows.length > 0;
-  const bars =
-    numeric && columns.length === 2 && rows.length > 1 && rows.every((r) => Number.isFinite(Number(r[1])))
-      ? rows.map((r) => ({ label: String(r[0]), value: r[1] }))
-      : null;
-  const message = turn.message || a.message || "";
-  const chips = [...(turn.clarification?.choices ?? []), ...(a.presentation?.follow_ups ?? []), ...(a.guidance?.suggestions ?? [])];
+function columnName(column: string, index: number, columns: string[], lineage?: Lineage) {
+  if (column !== "__value" || index !== columns.length - 1) return column;
+  return lineage?.metric === "*" && lineage.aggregation === "count" ? "Records" : "Calculated value";
+}
+
+function Result({ data, chartType }: { data: Numerical; chartType?: string }) {
+  const columns = (data.columns ?? []).map((c, i, all) => columnName(c, i, all, data.lineage));
+  const rows = data.rows ?? [];
+  if (!rows.length) return null;
+  const pair = data.lineage && data.lineage.aggregation !== "rows" && columns.length === 2;
+  const points = pair && rows.every((r) => r[1] !== null && Number.isFinite(Number(r[1]))) ? rows.map((r) => ({ label: exact(r[0]), value: r[1] })) : null;
+  return (
+    <View>
+      <Text style={[s.muted, { marginBottom: space(1) }]}>{data.lineage?.aggregation === "rows" ? "Here are the matching records." : "Here's the breakdown."}</Text>
+      {points && points.length > 1 ? chartType === "line" ? <Trend rows={points} /> : <Bars rows={points} /> : null}
+      <Table columns={columns} rows={rows} />
+      {data.matched_records != null ? <Text style={[s.meta, { marginTop: space(2) }]}>{exact(data.matched_records)} MATCHING RECORDS</Text> : null}
+    </View>
+  );
+}
+
+function Evidence({ lineage, title = "How this was calculated" }: { lineage: Lineage; title?: string }) {
+  return (
+    <Disclosure title={title}>
+      <Line label="Source records checked" value={lineage.records_analyzed} />
+      <Line label="Measure" value={lineage.metric === "*" ? "Rows" : lineage.metric} />
+      <Line label="Calculation" value={lineage.aggregation} />
+      {lineage.grouping?.length ? <Line label="Grouped by" value={lineage.grouping.join(", ")} /> : null}
+      <P muted>{lineage.filters.length ? `Filters: ${lineage.filters.join("; ")}` : "All source records included."}</P>
+      <Text selectable style={{ fontFamily: font.mono, fontSize: 11, color: color.ink, backgroundColor: "#f1e7cf", padding: space(2), borderRadius: 6 }}>
+        {lineage.sql}
+      </Text>
+      <P muted>Model route: {lineage.model_route ?? "Structured query"}</P>
+      {(lineage.receipt?.sources ?? []).map((src) => (
+        <Text key={src.revision_id} style={s.meta} selectable>
+          SOURCE {src.revision_id}
+          {src.understanding_id ? ` · CONFIRMED MEANING ${src.understanding_id}` : " · PROFILE-BASED READING"}
+        </Text>
+      ))}
+      <Text style={s.meta} selectable>
+        RECEIPT {lineage.query_id}
+      </Text>
+    </Disclosure>
+  );
+}
+
+function FindingCard({ finding }: { finding: Finding }) {
+  const bars = finding.chart.kind === "bar" && finding.chart.points.length ? finding.chart.points.map((p) => ({ label: p.x, value: p.y })) : null;
+  return (
+    <View style={{ gap: space(1.5), paddingVertical: space(3), borderTopWidth: 1, borderTopColor: color.line }}>
+      <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.ink }}>{finding.title}</Text>
+      <P>{finding.summary}</P>
+      <Text style={s.meta}>
+        {finding.strength ? `${finding.strength.toUpperCase()} · ` : ""}SCORE {finding.score} · {exact(finding.support)} ROWS
+      </Text>
+      {bars ? <Bars rows={bars} /> : null}
+      <Lines items={finding.notes} />
+    </View>
+  );
+}
+
+function PatternView({ result, onAsk }: { result: Patterns; onAsk: (q: string) => void }) {
+  if (result.target && result.numeric)
+    return (
+      <View style={{ gap: space(2) }}>
+        <P>
+          Comparing {result.target.column} = {result.target.value} with every other row.
+        </P>
+        <Table
+          columns={["Measure", "Unit", "This group (avg)", "Others (avg)", "Difference"]}
+          rows={result.numeric.map((n) => [n.column, n.unit, n.target_mean, n.other_mean, n.difference])}
+        />
+        <Lines items={result.limitations} />
+        {result.suggestions?.length ? <View style={s.row}>{result.suggestions.map((q) => <Chip key={q} label={q} onPress={() => onAsk(q)} />)}</View> : null}
+      </View>
+    );
+  if (result.groups)
+    return (
+      <View style={{ gap: space(2) }}>
+        {result.reason ? <P>{result.reason}</P> : null}
+        {result.pooled ? (
+          <>
+            <Line label="All rows · Pearson" value={result.pooled.statistics.pearson} />
+            <Line label="All rows · Spearman" value={result.pooled.statistics.spearman} />
+            <Line label="Complete pairs" value={result.pooled.support} />
+          </>
+        ) : null}
+        <Table
+          columns={[result.group_by ?? "Group", "Rows", "Pairs", "Status", "Pearson", "Spearman"]}
+          rows={result.groups.map((g) => [g.label, g.rows, g.complete_pairs, g.status, g.statistics?.pearson ?? null, g.statistics?.spearman ?? null])}
+        />
+        <Lines items={[...(result.pooled?.notes ?? []), ...result.limitations]} />
+      </View>
+    );
+  const findings = result.findings ?? [];
+  const weak = result.exploratory ?? [];
+  return (
+    <View>
+      <P>
+        {result.status === "patterns_found"
+          ? `${findings.length} measured pattern${findings.length === 1 ? "" : "s"} found.`
+          : result.status === "no_strong_patterns"
+            ? "No strong pattern found in this data."
+            : "There is not enough data to measure patterns."}
+      </P>
+      {findings.map((f) => <FindingCard key={f.id} finding={f} />)}
+      {weak.length ? <Text style={[s.meta, { marginTop: space(3) }]}>WEAKER COMPARISONS, FOR CONTEXT ONLY</Text> : null}
+      {weak.map((f) => <FindingCard key={f.id} finding={f} />)}
+      <Lines items={result.limitations} />
+      <P muted>Patterns are measured associations, not causes.</P>
+    </View>
+  );
+}
+
+function DiagramView({ diagram }: { diagram: Diagram }) {
+  const fields = diagram.nodes.filter((n) => n.kind === "field");
   return (
     <View style={{ gap: space(2) }}>
+      <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.ink }}>{diagram.title}</Text>
+      <P>{diagram.description}</P>
+      {diagram.row_meaning ? <P muted>Each row: {diagram.row_meaning}</P> : null}
+      <Table columns={["Field", "Role", "Unit", "Meaning"]} rows={fields.map((n) => [n.label, n.role, n.currency || n.unit || null, n.meaning || null])} />
+      <Text style={s.meta}>
+        SHOWING {diagram.shown_fields} OF {diagram.total_fields} FIELDS
+      </Text>
+      <Lines items={diagram.limitations} />
+    </View>
+  );
+}
+
+const FORMATS = [
+  ["pdf", "PDF"],
+  ["xlsx", "Excel"],
+  ["csv", "CSV"],
+  ["png", "Chart"],
+] as const;
+type Format = (typeof FORMATS)[number][0];
+
+function ExportMenu({ path, chart }: { path: string; chart: boolean }) {
+  const [format, setFormat] = useState<Format>("pdf");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const options = FORMATS.filter(([f]) => f !== "png" || chart);
+  const notes: Record<Format, string> = {
+    pdf: "The saved answer, exact tables and source evidence.",
+    xlsx: "Every value is stored as text so long numbers stay exact.",
+    csv: "A .zip with every returned row and the evidence file.",
+    png: "A chart image of the saved result.",
+  };
+  async function download() {
+    setBusy(true);
+    setError("");
+    setNote("");
+    try {
+      const extension = format === "csv" ? "zip" : format;
+      await downloadAndShare(`${path}.${format}?chart=0`, `osalytix-answer.${extension}`, format === "csv" ? MIME.zip : MIME[format]);
+      setNote("Ready. A shared copy cannot be recalled.");
+    } catch (cause) {
+      setError(why(cause, "This answer could not be downloaded. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Disclosure title="Download this answer">
+      <Choice label="File type" options={options} value={format} onChange={setFormat} />
+      <P muted>{notes[format]}</P>
+      <Button kind="secondary" label={`Download ${options.find(([f]) => f === format)?.[1]}`} onPress={download} busy={busy} />
+      <Notice text={note} tone="success" />
+      <ErrorText text={error} />
+    </Disclosure>
+  );
+}
+
+function SaveAnswer({ source, queryId }: { source: Source; queryId: string }) {
+  const [shared, setShared] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  async function save() {
+    setBusy(true);
+    setNote("");
+    try {
+      await api(`${rootOf(source)}/saved-items`, { body: { kind: "analysis", name: "conversation result", payload: { query_id: queryId }, shared } });
+      setNote(shared ? "Saved for workspace members." : "Saved privately.");
+    } catch (cause) {
+      setNote(why(cause, "Could not save."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Disclosure title="Save this answer">
+      <Toggle label="Share with workspace members" value={shared} onChange={setShared} />
+      <Button kind="secondary" label="Save answer" onPress={save} busy={busy} />
+      {note ? <P muted>{note}</P> : null}
+    </Disclosure>
+  );
+}
+
+function TurnView({
+  turn,
+  onAsk,
+  busy,
+  workspaceId,
+  threadId,
+  source,
+}: {
+  turn: Turn;
+  onAsk: (q: string) => void;
+  busy: boolean;
+  workspaceId: string;
+  threadId: string;
+  source?: Source;
+}) {
+  const nav = useNav();
+  const a = flatten(turn.answer);
+  const lineage = a?.lineage;
+  const verified = !!lineage;
+  const conversation = a?.guidance?.focus === "conversation";
+  const main = a?.diagram
+    ? "diagram"
+    : a?.report
+      ? "report"
+      : a?.patterns
+        ? "patterns"
+        : a?.guidance && !conversation
+          ? "guidance"
+          : "text";
+  const message = a?.message || turn.message || "";
+  const note = verified ? reviewNote(turn.review) : "";
+  const choices = turn.clarification?.choices ?? [];
+  const followUps = [...(verified ? a?.presentation?.follow_ups ?? [] : []), ...(main === "guidance" ? a?.guidance?.suggestions ?? [] : [])];
+  const exportable =
+    !!threadId && !!a && !a.report && !conversation && ["complete", "partial"].includes(turn.status) && !!(lineage || a.guidance || a.diagram || a.patterns);
+  const chart = !!(a?.diagram || (a?.patterns && (a.patterns.findings ?? a.patterns.exploratory ?? []).some((f) => f.chart.points.length)) || (a?.rows && a.columns?.length === 2));
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState("");
+
+  function act(action: Action) {
+    if (action.tool === "patterns") return onAsk(action.metric ? `Find patterns related to ${action.metric}` : "Find patterns in my data");
+    if (action.tool === "forecasts") return nav.open({ mode: "analytics", tab: "forecast" });
+    if (action.tool === "anomalies") return nav.open({ mode: "analytics", tab: "unusual" });
+    if (action.tool === "overview") return nav.open({ mode: "analytics", tab: "insights" });
+    if (action.tool === "scenarios" && source) return nav.push({ name: "scenarios", source });
+    if (action.tool === "allocations" && source) return nav.push({ name: "recommendations", source });
+  }
+  const actions = (a?.guidance?.actions ?? []).filter((x) => ["patterns", "forecasts", "anomalies", "overview", "scenarios", "allocations"].includes(x.tool));
+
+  return (
+    <Appear style={{ gap: space(2) }}>
       <Question text={turn.question} />
-      <Receipt title={numeric ? "Answer" : turn.kind === "ambiguous" ? "Quick question" : "Osalytix"} stamp={numeric ? "VERIFIED" : undefined}>
-        {numeric && rows.length === 1 && columns.length === 1 ? (
-          <Text style={{ fontFamily: font.serif, fontSize: 34, color: color.field }}>{String(rows[0][0])}</Text>
-        ) : null}
-        {(a.narrative?.segments ?? []).slice(0, 3).map((seg) => (
-          <Text key={seg.text} style={[s.p, { marginBottom: space(1) }]}>
-            {seg.text}
-          </Text>
-        ))}
-        {message
-          ? message.split("\n").filter(Boolean).map((line, i) => (
-              <Text key={i} style={[s.p, { marginBottom: space(1.5) }, line.length < 48 && !/[.?!]$/.test(line) && { fontFamily: font.serif, fontSize: 17 }]}>
-                {line}
-              </Text>
-            ))
-          : null}
-        {bars ? <Bars rows={bars} /> : null}
-        {numeric && !(rows.length === 1 && columns.length === 1) ? <Table columns={columns} rows={rows} /> : null}
-        {a.records_analyzed ? (
-          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted, marginTop: space(3) }}>
-            CALCULATED FROM {a.records_analyzed} RECORDS
-          </Text>
-        ) : null}
-        {turn.status === "failed" ? <ErrorText text="This question could not be answered." /> : null}
-        {turn.status === "complete" && threadId && (numeric || message) ? <ExportButton workspaceId={workspaceId} threadId={threadId} turnId={turn.id} /> : null}
+      <Receipt
+        title={verified ? a?.label || "Answer" : turn.kind === "ambiguous" ? "Quick question" : main === "patterns" ? "Patterns" : main === "diagram" ? "Data map" : "Osalytix"}
+        kicker={verified ? lineage?.dataset_name || "Calculated from your file" : undefined}
+        stamp={verified ? "Double-checked" : turn.status === "partial" ? "Partial" : undefined}
+        stampTone={verified ? "field" : "saffron"}
+        footer={verified ? `Checked against ${exact(lineage?.records_analyzed)} source records` : undefined}
+      >
+        <View style={{ gap: space(2) }}>
+          {note ? <Text style={[s.meta, { color: color.field }]}>✓ {note.toUpperCase()}</Text> : null}
+          {a?.value !== undefined ? <Figure label={a.label} value={a.value} size={38} /> : null}
+          {(a?.narrative?.segments ?? []).map((seg) => (
+            <P key={seg.statement_id}>{seg.text}</P>
+          ))}
+          {main === "diagram" && a?.diagram ? <DiagramView diagram={a.diagram} /> : null}
+          {main === "report" && a?.report ? (
+            <>
+              <P>{a.report.label}</P>
+              <P muted>The PDF uses the saved answer and its original source evidence.</P>
+              <Button
+                kind="secondary"
+                label="Download PDF"
+                busy={reportBusy}
+                onPress={async () => {
+                  setReportBusy(true);
+                  setReportError("");
+                  try {
+                    await downloadAndShare(a.report!.download_url, `osalytix-answer-${turn.id}.pdf`, MIME.pdf);
+                  } catch (cause) {
+                    setReportError(why(cause, "The PDF could not be downloaded."));
+                  } finally {
+                    setReportBusy(false);
+                  }
+                }}
+              />
+              <ErrorText text={reportError} />
+            </>
+          ) : null}
+          {main === "patterns" && a?.patterns ? <PatternView result={a.patterns} onAsk={onAsk} /> : null}
+          {(main === "text" || main === "guidance") && message
+            ? message
+                .split("\n")
+                .filter(Boolean)
+                .map((line, i) => (
+                  <Text key={i} style={[s.p, line.length < 48 && !/[.?!:]$/.test(line) && { fontFamily: font.serif, fontSize: 17 }]}>
+                    {line}
+                  </Text>
+                ))
+            : null}
+          {turn.status === "failed" ? <ErrorText text="This question could not be answered. Try asking it another way." /> : null}
+          {turn.status === "partial" ? <Notice text="Partial answer — check the limitations below." /> : null}
+          {a?.citations?.length && a.coverage !== "data" ? (
+            <View style={{ gap: space(2) }}>
+              <Text style={s.meta}>QUOTED FROM YOUR DOCUMENTS</Text>
+              {a.citations.map((c) => (
+                <View key={c.chunk_id} style={{ borderLeftWidth: 3, borderLeftColor: color.saffron, paddingLeft: space(3) }}>
+                  <Text style={[s.p, { fontStyle: "italic" }]}>“{c.text}”</Text>
+                  <Text style={s.meta}>{c.name}</Text>
+                </View>
+              ))}
+              <Lines items={a.limitations} />
+            </View>
+          ) : null}
+          {a?.derived ? (
+            <View>
+              <Text style={{ fontFamily: font.serif, fontSize: 16, color: color.ink }}>{a.derived.formula}</Text>
+              <Table columns={a.derived.columns} rows={a.derived.rows} />
+            </View>
+          ) : null}
+          {a?.rows ? <Result data={a} chartType={a.presentation?.chart?.type} /> : null}
+          {a?.presentation?.share_of_total?.length && a.presentation.chart?.type === "pie" ? (
+            <View>
+              <Text style={s.meta}>SHARE OF TOTAL</Text>
+              {a.presentation.share_of_total.map((p) => <Line key={p.label} label={p.label || "—"} value={`${p.percent}%`} />)}
+            </View>
+          ) : null}
+          {(a?.additional_data ?? []).map((extra, i) => (
+            <View key={extra.lineage?.query_id ?? i} style={{ gap: space(2), paddingTop: space(3), borderTopWidth: 1, borderTopColor: color.line }}>
+              <Text style={s.meta}>CALCULATION {i + 2}</Text>
+              <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.ink }}>{extra.label ?? `Calculation ${i + 2}`}</Text>
+              {extra.value !== undefined ? <Figure value={extra.value} size={30} /> : null}
+              <Result data={extra} />
+              {extra.lineage ? <Evidence lineage={extra.lineage} title="Calculation evidence" /> : null}
+            </View>
+          ))}
+          {main === "guidance" && a?.guidance ? (
+            <Disclosure title="What this explanation is based on">
+              <P muted>Selected-file profile and saved workspace definitions. Naming-based readings are tentative.</P>
+              <Line label="Definition status" value={a.guidance.definition_state.replace(/_/g, " ")} />
+              {(a.sources ?? []).map((src) => (
+                <Text key={src.revision_id} style={s.meta} selectable>
+                  SOURCE {src.revision_id}
+                  {src.understanding_id ? ` · DEFINITION ${src.understanding_id}` : ""}
+                </Text>
+              ))}
+            </Disclosure>
+          ) : null}
+          {lineage ? <Evidence lineage={lineage} /> : null}
+          {lineage && source ? <SaveAnswer source={source} queryId={lineage.query_id} /> : null}
+          {exportable ? <ExportMenu path={`/workspaces/${workspaceId}/threads/${threadId}/turns/${turn.id}/export`} chart={chart} /> : null}
+        </View>
       </Receipt>
-      {chips.length > 0 && (
-        <View style={s.row}>
-          {chips.slice(0, 5).map((c) => (
-            <Chip key={c} label={c} onPress={() => onAsk(c)} />
+      {choices.length > 0 && (
+        <View style={s.row} accessibilityLabel="Clarify your request">
+          {choices.map((c) => (
+            <Chip key={c} label={c} onPress={() => onAsk(c)} disabled={busy} />
           ))}
         </View>
       )}
-    </View>
+      {actions.length + followUps.length > 0 && (
+        <View style={s.row} accessibilityLabel="Suggested next questions">
+          {actions.map((x) => (
+            <Chip key={x.tool} label={`${x.label} ›`} onPress={() => act(x)} disabled={busy} />
+          ))}
+          {followUps.slice(0, 5).map((c) => (
+            <Chip key={c} label={c} onPress={() => onAsk(c)} disabled={busy} />
+          ))}
+        </View>
+      )}
+    </Appear>
   );
 }
