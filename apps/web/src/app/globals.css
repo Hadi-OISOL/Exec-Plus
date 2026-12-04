@@ -12,7 +12,7 @@ What it does: Declares light/dark tokens, base typography, the app shell, shared
   color-scheme: light dark;
   --font-product: var(--font-sans), "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-display-face), "Bricolage Grotesque", var(--font-sans), system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  --font-mono: var(--font-mono-face), "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
   --display-settings: "wdth" 96, "opsz" 32;
   --site-gutter: clamp(16px, 4vw, 40px);
 

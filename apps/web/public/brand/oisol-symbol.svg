@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="253" viewBox="20 20 240 253">
+<title>OISOL</title>
+<g transform="translate(20,20)">
+<path fill="#0844FF" d="M72 44 L120 15 Q126 11 132 15 L216 64 Q224 69 224 77 L224 126 L72 44 Z"/>
+<path fill="#0034DC" d="M168 99 L224 126 L168 155 Z"/>
+<path fill="#00C6E8" d="M65 49 L115 78 L73 103 L73 218 L26 191 Q19 187 19 178 L19 82 Q19 75 26 71 Z"/>
+<path fill="#009FF5" d="M79 162 L124 188 L224 132 L224 179 Q224 188 217 192 L132 243 Q126 247 120 243 L79 219 Z"/>
+<path fill="#0844FF" d="M79 162 L175 218 L132 243 Q126 247 120 243 L79 219 Z"/>
+</g>
+</svg>

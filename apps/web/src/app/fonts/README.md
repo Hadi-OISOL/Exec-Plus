@@ -29,3 +29,18 @@ Bricolage Grotesque added December 4, 2026 for the "Ultramarine & Signal" direct
   SHA256: a756882d8a7802ebd4663b4544a62ebedafc7227c1c159ab95eea61393af3f8e — `BricolageGrotesque-LICENSE.txt` (SIL OFL 1.1)
 - `IBMPlexMono-Regular.woff2` (IBM `@ibm/plex-mono` 1.1.0), loaded by `globals.css` for query and code text
   SHA256: 49ce58b41a0e1cb921c0f58d9a5b8b96a2cc21437c7066f3ba4f24873076d131 — `IBMPlexMono-LICENSE.txt` (SIL OFL 1.1)
+
+# December 4 (later): oisol.ai brand fonts
+
+The owner asked the product to match https://oisol.ai/osalytix/, which uses Manrope (display),
+DM Sans (body) and JetBrains Mono (labels). Latin variable subsets from Google Fonts
+(fonts.gstatic.com, downloaded 2026-12-04), all SIL OFL 1.1 (`OFL.txt`). `layout.tsx` loads them
+as `--font-display-face`, `--font-sans` and `--font-mono-face`. Inter, Bricolage and Plex Mono
+files are no longer loaded by the layout.
+
+- `Manrope-Variable.woff2` (wght 200–800)
+- `DMSans-Variable.woff2` (opsz 9–40, wght 100–1000)
+- `JetBrainsMono-Variable.woff2` (wght 100–800)
+8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e  Manrope-Variable.woff2
+ca72d2bcea8f4daa783dbdfa2d9b46068c3ce38168e05918fb867aa453b4f890  DMSans-Variable.woff2
+83c005d49d8a6a50474c73a5a36ac0468076e9c4a29da7bdb14995d80560a5be  JetBrainsMono-Variable.woff2

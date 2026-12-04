@@ -6,17 +6,24 @@ import type { ReactNode } from "react";
 import localFont from "next/font/local";
 import "./globals.css";
 
-const inter = localFont({
-  src: "./fonts/InterVariable.woff2",
+const body = localFont({
+  src: "./fonts/DMSans-Variable.woff2",
   variable: "--font-sans",
-  weight: "100 900",
+  weight: "100 1000",
   display: "swap",
 });
 
 const display = localFont({
-  src: "./fonts/BricolageGrotesque-Variable.woff2",
+  src: "./fonts/Manrope-Variable.woff2",
   variable: "--font-display-face",
   weight: "200 800",
+  display: "swap",
+});
+
+const mono = localFont({
+  src: "./fonts/JetBrainsMono-Variable.woff2",
+  variable: "--font-mono-face",
+  weight: "100 800",
   display: "swap",
 });
 
@@ -31,7 +38,7 @@ type RootLayoutProps = Readonly<{
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en" className={`${inter.variable} ${display.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${body.variable} ${display.variable} ${mono.variable}`} suppressHydrationWarning>
       <body><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("execplus-appearance");document.documentElement.dataset.theme=t==="dark"||t==="light"?t:"system"}catch{}` }} />{children}</body>
     </html>
   );
