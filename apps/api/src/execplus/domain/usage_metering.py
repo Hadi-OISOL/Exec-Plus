@@ -270,7 +270,7 @@ def check_allowance(policy: UsagePolicy | None, totals: UsageTotals, now: dateti
     if policy is None:
         return Decimal(0)
     if not policy.starts_at <= now < policy.ends_at:
-        raise IngestionError("usage_window", "This workspace allowance is not active.", 429)
+        raise IngestionError("usage_window", "This workspace's plan is not active right now.", 429)
     if policy.max_attempts is not None and totals.attempts >= policy.max_attempts:
         raise IngestionError(
             "usage_attempt_limit", "This workspace reached its request allowance.", 429

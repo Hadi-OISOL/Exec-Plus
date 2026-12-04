@@ -19,7 +19,7 @@ LIMITS = STOCK | OPERATIONS
 NEAR_SHARE = (4, 5)
 STILL_WORKS = (
     "Saved answers, dashboards, earlier results and receipt replays still open; "
-    "new work of this kind waits until the allowance is reviewed."
+    "new work of this kind waits until the plan is reviewed."
 )
 LABELS = {
     "seats": "team seats",
@@ -135,7 +135,7 @@ def require_active(assignment: dict[str, Any] | None, now: datetime) -> None:
     if assignment and not assignment["starts_at"] <= now < assignment["ends_at"]:
         raise IngestionError(
             "plan_expired",
-            "This workspace allowance is not active. Ask an administrator to review it.",
+            "This workspace's plan is not active right now. Ask an administrator to review it.",
             429,
         )
 
@@ -149,7 +149,7 @@ def require_capacity(
     if limit is not None and used + amount > limit:
         raise IngestionError(
             "plan_limit",
-            "This workspace has reached its local allowance. "
+            "This workspace has reached its plan limit. "
             + STILL_WORKS
             + " Ask an administrator to review it.",
             429,

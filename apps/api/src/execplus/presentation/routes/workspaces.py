@@ -38,13 +38,15 @@ def session_token(request: Request) -> str:
         token = request.cookies.get(SESSION_COOKIE, "")
         if token and request.headers.get("x-execplus-request") != "1":
             raise IngestionError(
-                "session_header_required", "This request is missing its application header.", 401
+                "session_header_required",
+                "This request could not be confirmed. Reload the page and try again.",
+                401,
             )
     else:
         scheme, _, token = header.partition(" ")
         token = token if scheme.lower() == "bearer" else ""
     if not token:
-        raise IngestionError("unauthenticated", "A valid session token is required.", 401)
+        raise IngestionError("unauthenticated", "Please sign in to continue.", 401)
     return token
 
 

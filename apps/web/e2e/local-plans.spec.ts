@@ -55,7 +55,7 @@ test("local allowances enforce backend limits and administrator changes appear f
   await navigate("Data library");
   await page.getByLabel("CSV or Excel file").setInputFiles({ name: "synthetic-plan-sales.csv", mimeType: "text/csv", buffer: Buffer.from("date,category,revenue,cost\n2026-01-01,A,10.10,5.05\n2026-01-02,B,20.20,8.10\n") });
   await page.getByRole("button", { name: "Upload file", exact: true }).click();
-  await expect(page.getByText("This workspace has reached its local allowance. Saved answers, dashboards, earlier results and receipt replays still open; new work of this kind waits until the allowance is reviewed. Ask an administrator to review it.", { exact: true })).toBeVisible();
+  await expect(page.getByText("This workspace has reached its plan limit. Saved answers, dashboards, earlier results and receipt replays still open; new work of this kind waits until the plan is reviewed. Ask an administrator to review it.", { exact: true })).toBeVisible();
   expect((await page.request.get(`${api}/workspaces/${wid}/datasets`, { headers })).status()).toBe(200);
   expect(await (await page.request.get(`${api}/workspaces/${wid}/datasets`, { headers })).json()).toEqual([]);
   await assign("Pro");

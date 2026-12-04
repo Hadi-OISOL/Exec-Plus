@@ -27,7 +27,7 @@ class DatabaseSessionIdentity:
 
     def authenticate(self, token: str) -> User:
         if len(token) < 32 or len(token) > 256:
-            raise IngestionError("unauthenticated", "A valid session token is required.", 401)
+            raise IngestionError("unauthenticated", "Please sign in to continue.", 401)
         token_hash = hashlib.sha256(token.encode()).hexdigest()
         with self.engine.connect() as connection:
             row = (
@@ -47,7 +47,9 @@ class DatabaseSessionIdentity:
                 .first()
             )
         if row is None:
-            raise IngestionError("unauthenticated", "The session is invalid or expired.", 401)
+            raise IngestionError(
+                "unauthenticated", "Your session has ended. Please sign in again.", 401
+            )
         return User(**row)
 
     def revoke(self, token: str) -> None:

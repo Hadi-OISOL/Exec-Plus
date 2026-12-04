@@ -137,14 +137,20 @@ class AccountService:
     def _rate(self, operation: str, identifier: str, peer: str) -> None:
         if not self.store.consume_auth_attempt(operation, identifier, peer, self.clock()):
             raise IngestionError(
-                "authentication_rate_limit", "Too many attempts. Please try again later.", 429
+                "authentication_rate_limit",
+                "Too many attempts. Please wait a few minutes and try again.",
+                429,
             )
 
     def register(
         self, email: str, password: str, display_name: str, workspace_name: str, peer: str
     ) -> OutgoingEmail | None:
         if not self.registration_enabled:
-            raise IngestionError("registration_unavailable", "Local registration is disabled.", 403)
+            raise IngestionError(
+                "registration_unavailable",
+                "New sign-ups are closed right now. Ask your administrator for an invitation.",
+                403,
+            )
         email, display_name, workspace_name = (
             normalized_email(account_text(email)),
             checked_name(account_text(display_name)),

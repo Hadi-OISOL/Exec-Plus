@@ -60,7 +60,9 @@ def password_input(value: str, *, new: bool = False) -> str:
 
 def authentication_failed() -> IngestionError:
     return IngestionError(
-        "authentication_failed", "Sign-in details are unavailable or incorrect.", 401
+        "authentication_failed",
+        "The email or password is incorrect, or the account is not active.",
+        401,
     )
 
 

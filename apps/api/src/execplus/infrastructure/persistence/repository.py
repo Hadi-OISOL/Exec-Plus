@@ -602,7 +602,9 @@ class SQLWorkspaceRepository(
     def _one(self, record: type[Record], table: Table, **keys: UUID) -> Record:
         row = self.connection.execute(select(table).filter_by(**keys)).mappings().first()
         if row is None:
-            raise IngestionError("not_found", "The requested resource is unavailable.", 404)
+            raise IngestionError(
+                "not_found", "We couldn't find that item, or you don't have access to it.", 404
+            )
         return record(**row)
 
     def _many(self, record: type[Record], table: Table, **keys: UUID) -> tuple[Record, ...]:
@@ -646,7 +648,9 @@ class SQLWorkspaceRepository(
             ).first()
             is None
         ):
-            raise IngestionError("unauthenticated", "The session is invalid or expired.", 401)
+            raise IngestionError(
+                "unauthenticated", "Your session has ended. Please sign in again.", 401
+            )
         table = s.google_connections if provider == "google" else s.connector_connections
         match = (table.c.user_id == user_id) & (table.c.version == version)
         if provider != "google":
