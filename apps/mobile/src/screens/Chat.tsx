@@ -1,9 +1,21 @@
 /* Use case: The chat area of the phone app's main screen: talk to Osalytix about one data file.
-What it does: Creates or reopens a private thread, sends questions to the live /ask endpoint and shows each answer as a receipt with exact figures, tables, bars or trend lines, compound results, patterns, data maps, quoted sources, calculation evidence, clarification choices, follow-ups, saving and PDF/Excel/CSV/PNG export. */
+What it does: Creates or reopens a private thread, sends questions as background jobs (live activity steps, stop, resume after the app returns, plain /ask fallback) and shows each answer as a receipt with exact figures, tables, bars or trend lines, compound results, patterns, data maps, quoted sources, calculation evidence, clarification choices, follow-ups, saving and PDF/Excel/CSV/PNG export. */
 
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
-import { api, downloadAndShare, MIME, newRequestId, rootOf, Source } from "../api";
+import { ActivityIndicator, AppState, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
+import { api, ApiError, downloadAndShare, MIME, newRequestId, rootOf, Source } from "../api";
+import {
+  activityStages,
+  ConversationJob,
+  eventStatusLabel,
+  isTerminalJob,
+  JobEvent,
+  jobHeadline,
+  jobsUnavailable,
+  keepNewer,
+  mergeJobEvents,
+  stageLabel,
+} from "../chat-job-values";
 import { useNav } from "../nav";
 import { color, font, space } from "../theme";
 import {
@@ -110,6 +122,8 @@ type Turn = {
   kind: string;
   status: string;
   message: string | null;
+  job_id?: string | null;
+  request_id?: string | null;
   review?: string | null;
   clarification?: { choices: string[] } | null;
   answer?: Answer | null;
@@ -130,6 +144,10 @@ function reviewNote(review: string | null | undefined) {
   return "";
 }
 
+type Watched = { job: ConversationJob; events: JobEvent[]; question: string; requestId: string };
+type Stalled = { question: string; requestId: string; jobId?: string; message: string; resumable: boolean; echo?: boolean };
+const POLL_MS = 1500;
+
 export function ChatView({
   workspaceId,
   source,
@@ -148,18 +166,96 @@ export function ChatView({
   const [loading, setLoading] = useState(!!initialThread);
   const [text, setText] = useState("");
   const [pending, setPending] = useState("");
+  const [watched, setWatched] = useState<Watched | null>(null);
+  const [stalled, setStalled] = useState<Stalled | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
   const scroll = useRef<ScrollViewInstance>(null);
   const asked = useRef(false);
   const created = useRef("");
+  const run = useRef(0);
+  const current = useRef<Watched | null>(null);
+  const jobsPath = `/workspaces/${workspaceId}/jobs`;
+
+  const show = (next: Watched | null) => {
+    current.current = next;
+    setWatched(next);
+  };
+  const toEnd = (delay: number) => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), delay);
+
+  async function watch(start: Watched) {
+    const token = ++run.current;
+    const live = () => token === run.current;
+    let state = start;
+    show(state);
+    setPending(start.question);
+    setStalled(null);
+    try {
+      let after = state.events.reduce((most, e) => Math.max(most, e.sequence), 0);
+      while (live()) {
+        const [job, activity] = await Promise.all([
+          api<ConversationJob>(`${jobsPath}/${state.job.id}`),
+          api<{ events: JobEvent[]; next_sequence: number }>(`${jobsPath}/${state.job.id}/events?after=${after}`),
+        ]);
+        if (!live()) return;
+        after = Math.max(after, activity.next_sequence);
+        state = { ...state, job: keepNewer(current.current?.job ?? null, job), events: mergeJobEvents(state.events, activity.events) };
+        show(state);
+        if (isTerminalJob(state.job)) {
+          const succeeded = state.job.status === "succeeded";
+          const result = await api<{ turn: Turn; answer: Answer | null }>(`${jobsPath}/${state.job.id}/result`).catch((cause) => {
+            if (succeeded) throw cause;
+            return null;
+          });
+          if (!live()) return;
+          if (result) setTurns((all) => [...all.filter((t) => t.id !== result.turn.id), { ...result.turn, answer: result.answer }]);
+          if (!succeeded)
+            setStalled({ question: state.question, requestId: state.requestId, message: `${jobHeadline(state.job)}.`, resumable: false, echo: !result });
+          show(null);
+          setPending("");
+          setCancelling(false);
+          toEnd(120);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, POLL_MS));
+      }
+    } catch (cause) {
+      if (!live()) return;
+      const status = cause instanceof ApiError ? cause.status : 0;
+      const gone = status === 401 || status === 403 || status === 404;
+      show(null);
+      setPending("");
+      setCancelling(false);
+      setStalled({
+        question: state.question,
+        requestId: state.requestId,
+        jobId: state.job.id,
+        resumable: !gone,
+        echo: true,
+        message: gone ? why(cause, "This request is unavailable.") : "The connection was interrupted. Your request may still be running — check it before asking again.",
+      });
+    }
+  }
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next !== "active") run.current += 1;
+      else if (current.current) watch(current.current);
+    });
+    return () => {
+      sub.remove();
+      run.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     if (!initialThread || initialThread === created.current) return;
     (async () => {
       try {
         const thread = await api<{ title: string; turns: Turn[] }>(`/workspaces/${workspaceId}/threads/${initialThread}`);
+        const running = thread.turns.find((turn) => turn.status === "running" && turn.job_id);
         const loaded = await Promise.all(
-          thread.turns.map(async (turn) => {
+          thread.turns.filter((turn) => turn !== running).map(async (turn) => {
             if (["ambiguous", "unsupported"].includes(turn.kind) || !["complete", "partial"].includes(turn.status)) return turn;
             try {
               const answer = await api(`/workspaces/${workspaceId}/threads/${initialThread}/turns/${turn.id}/answer`);
@@ -170,6 +266,10 @@ export function ChatView({
           }),
         );
         setTurns(loaded);
+        if (running?.job_id) {
+          const job = await api<ConversationJob>(`${jobsPath}/${running.job_id}`);
+          watch({ job, events: [], question: running.question, requestId: running.request_id ?? newRequestId() });
+        }
       } catch (cause) {
         setError(why(cause, "Could not open this chat."));
       } finally {
@@ -185,15 +285,16 @@ export function ChatView({
     }
   }, [firstQuestion]);
 
-  async function send(question: string) {
-    const q = question.trim();
+  async function send(question: string, requestId = newRequestId()) {
+    const q = question.trim().slice(0, 500);
     if (!q || pending) return;
     setError("");
+    setStalled(null);
     setText("");
     setPending(q);
-    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+    toEnd(50);
+    let tid = threadId;
     try {
-      let tid = threadId;
       if (!tid) {
         if (!source) throw new Error("Open a file first.");
         tid = (await api<{ id: string }>(`${rootOf(source)}/threads`, { method: "POST" })).id;
@@ -201,8 +302,20 @@ export function ChatView({
         setThreadId(tid);
         onThread?.(tid);
       }
+      const job = await api<ConversationJob>(`/workspaces/${workspaceId}/threads/${tid}/jobs`, { body: { question: q, request_id: requestId } });
+      await watch({ job, events: [], question: q, requestId });
+    } catch (cause) {
+      if (tid && cause instanceof ApiError && jobsUnavailable(cause.status)) return askDirectly(tid, q, requestId);
+      setPending("");
+      setError(why(cause, "The question could not be answered."));
+      setText(q);
+    }
+  }
+
+  async function askDirectly(tid: string, q: string, requestId: string) {
+    try {
       const result = await api<{ turn: Turn; answer: Answer | null }>(`/workspaces/${workspaceId}/threads/${tid}/ask`, {
-        body: { question: q.slice(0, 500), request_id: newRequestId() },
+        body: { question: q, request_id: requestId },
       });
       setTurns((all) => [...all, { ...result.turn, answer: result.answer }]);
     } catch (cause) {
@@ -210,7 +323,31 @@ export function ChatView({
       setText(q);
     } finally {
       setPending("");
-      setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 120);
+      toEnd(120);
+    }
+  }
+
+  async function cancel() {
+    const now = current.current;
+    if (!now || cancelling) return;
+    setCancelling(true);
+    try {
+      const job = await api<ConversationJob>(`${jobsPath}/${now.job.id}/cancel`, { method: "POST" });
+      if (current.current?.job.id === job.id) show({ ...current.current, job: keepNewer(current.current.job, job) });
+    } catch (cause) {
+      setCancelling(false);
+      setError(why(cause, "Could not stop this request. It may already be finishing."));
+    }
+  }
+
+  async function resume(item: Stalled) {
+    if (!item.jobId) return send(item.question, item.requestId);
+    setStalled(null);
+    try {
+      const job = await api<ConversationJob>(`${jobsPath}/${item.jobId}`);
+      await watch({ job, events: [], question: item.question, requestId: item.requestId });
+    } catch (cause) {
+      setStalled({ ...item, message: why(cause, item.message) });
     }
   }
 
@@ -220,7 +357,7 @@ export function ChatView({
     <View style={{ flex: 1 }}>
       <ScrollView ref={scroll} contentContainerStyle={{ gap: space(5), padding: space(4), paddingBottom: space(6) }} keyboardShouldPersistTaps="handled">
         {loading && <Loading label="Opening your chat…" />}
-        {!loading && turns.length === 0 && !pending && (
+        {!loading && turns.length === 0 && !pending && !stalled && (
           <Appear style={{ gap: space(3), marginTop: space(6) }}>
             <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.saffronInk }}>ASK OSALYTIX</Text>
             <Text style={{ fontFamily: font.serif, fontSize: 28, lineHeight: 34, color: color.ink }} accessibilityRole="header">
@@ -243,14 +380,18 @@ export function ChatView({
         {pending ? (
           <Appear style={{ gap: space(2) }}>
             <Question text={pending} />
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space(3), padding: space(4), borderRadius: 6, borderWidth: 1, borderStyle: "dashed", borderColor: color.muted, backgroundColor: color.card }} accessibilityLiveRegion="polite">
-              <ActivityIndicator color={color.field} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.2, color: color.saffronInk }}>WORKING ON IT</Text>
-                <Text style={s.muted}>Planning, calculating and checking against your file…</Text>
-              </View>
-            </View>
+            <Activity watched={watched} cancelling={cancelling} onCancel={cancel} />
           </Appear>
+        ) : null}
+        {stalled ? (
+          <View style={{ gap: space(2) }}>
+            {stalled.echo ? <Question text={stalled.question} /> : null}
+            <Notice text={stalled.message} tone="error" />
+            <View style={s.row}>
+              {stalled.resumable && stalled.jobId ? <Chip label="Check this request again" onPress={() => resume(stalled)} /> : null}
+              <Chip label="Ask again" onPress={() => send(stalled.question)} />
+            </View>
+          </View>
         ) : null}
         <ErrorText text={error} />
       </ScrollView>
@@ -267,6 +408,35 @@ export function ChatView({
         />
         <Button label="Ask" onPress={() => send(text)} busy={!!pending} disabled={!text.trim()} style={{ minWidth: 72 }} />
       </View>
+    </View>
+  );
+}
+
+function Activity({ watched, cancelling, onCancel }: { watched: Watched | null; cancelling: boolean; onCancel: () => void }) {
+  const job = watched?.job;
+  const steps = activityStages(watched?.events ?? []);
+  const stopping = !!job && (job.cancel_requested || job.status === "cancelling");
+  return (
+    <View
+      style={{ gap: space(3), padding: space(4), borderRadius: 6, borderWidth: 1, borderStyle: "dashed", borderColor: color.muted, backgroundColor: color.card }}
+      accessibilityLiveRegion="polite"
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space(3) }}>
+        <ActivityIndicator color={color.field} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.2, color: color.saffronInk }}>WORKING ON IT</Text>
+          <Text style={s.p}>{job ? jobHeadline(job) : "Sending your question…"}</Text>
+        </View>
+      </View>
+      {steps.map((step) => (
+        <View key={step.stage} style={{ flexDirection: "row", justifyContent: "space-between", gap: space(3) }} accessible accessibilityLabel={`${stageLabel(step.stage)}: ${eventStatusLabel(step.status)}`}>
+          <Text style={[s.muted, { flex: 1 }]}>{stageLabel(step.stage)}</Text>
+          <Text style={s.meta}>{eventStatusLabel(step.status).toUpperCase()}</Text>
+        </View>
+      ))}
+      {job && !isTerminalJob(job) ? (
+        <Button kind="ghost" label={stopping ? "Stopping…" : "Stop this request"} onPress={onCancel} busy={cancelling && !stopping} disabled={stopping} />
+      ) : null}
     </View>
   );
 }
