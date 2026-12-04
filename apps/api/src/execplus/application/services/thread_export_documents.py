@@ -36,7 +36,7 @@ def result_chart(table: ExportTable, title: str) -> tuple[ExportChart, ...]:
                 return ()
         except InvalidOperation:
             return ()
-        values.append(str(row[1]))
+        values.append(exact_text(row[1]))
     kind = "bar"
     try:
         dates = [date.fromisoformat(str(row[0])) for row in table.rows]
