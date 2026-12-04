@@ -167,7 +167,7 @@ test("negative outside values have their own gutter before the category labels",
 const { chartTheme } = await loadPreset("chart-theme.ts");
 test("preset colours follow the shared chart tokens while preserving exact rows, functions and the source option", () => {
   const formatter = value => value;
-  const tokens = { series: ["#2a78d6", "#eb6834"], ink: "#161b26", muted: "#677080", grid: "#e1e5eb", surface: "#ffffff", other: "#8a93a0", font: "InterTest, sans-serif", diverging: [] };
+  const tokens = { series: ["#2a78d6", "#11a090", "#eb6834"], ink: "#161b26", muted: "#677080", grid: "#e1e5eb", surface: "#ffffff", other: "#8a93a0", font: "InterTest, sans-serif", diverging: [] };
   const option = { axisLabel: { color: "#53625f", fontFamily: "Manrope, sans-serif", formatter }, itemStyle: { color: "#176b57" }, data: [["South", "9007199254740993.0001"], ["#176b57", null]], animation: false };
   const themed = chartTheme(option, tokens);
   assert.equal(themed.axisLabel.color, "#677080");
@@ -178,4 +178,8 @@ test("preset colours follow the shared chart tokens while preserving exact rows,
   assert.equal(option.axisLabel.color, "#53625f");
   const bars = chartTheme({ data: [{ name: "#176b57", value: 3, itemStyle: { color: "#176c64" } }, { value: -1, itemStyle: { color: "#a56730" } }] }, tokens);
   assert.deepEqual(bars.data.map(point => [point.name, point.value, point.itemStyle.color]), [["#176b57", 3, "#2a78d6"], [undefined, -1, "#eb6834"]]);
+  const rounded = chartTheme({ data: [{ value: 3, itemStyle: { color: "#176c64", borderRadius: [0, 9, 9, 0] } }, { value: -1, itemStyle: { color: "#929e99", borderRadius: [9, 0, 0, 9] } }] }, tokens);
+  assert.deepEqual(rounded.data[0].itemStyle.color.colorStops.map(stop => stop.color), ["#2a78d6", "#2a78d6"]);
+  assert.deepEqual(rounded.data[0].itemStyle.borderRadius, [0, 9, 9, 0]);
+  assert.equal(rounded.data[1].itemStyle.color, "#677080");
 });

@@ -90,3 +90,4 @@ What it does: Styles the active-file overview, honest checks and expandable tool
   .disclosureBody input:not([type=checkbox]), .disclosureBody button, .profile .nextStep button { font-size: 16px; min-height: 44px; }
   .disclosureBody :global(.previewBlock) { padding: 12px; }
 }
+.profile .eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }

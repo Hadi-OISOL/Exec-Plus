@@ -27,7 +27,7 @@ What it does: Keeps summary cards, allowances and detailed evidence responsive a
 .details summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 600; }
 .panel :focus-visible, .switch :focus-visible { outline: 3px solid var(--studio-accent, var(--color-primary)); outline-offset: 3px; }
 .switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.switch button[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.switch button[aria-pressed="true"] { background: var(--grad-action); border-color: var(--color-primary); color: var(--color-on-primary); }
 @media (max-width: 600px) { .metrics, .allowance { grid-template-columns: 1fr; } .metrics > div, .cost { padding: 16px; } .header > button { width: 100%; } .period { max-width: none; } }
 .tableScroll { overflow-x: auto; max-width: 100%; }
 .tableScroll table { border-collapse: collapse; font-variant-numeric: tabular-nums; }

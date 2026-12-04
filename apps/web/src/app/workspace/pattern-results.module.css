@@ -5,7 +5,7 @@ What it does: Gives records, comparison scales and exact-value inspectors a cons
 .results :global(.patternOverview) { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; padding: 24px; }
 .results :global(.patternOverview h3) { font-size: 22px; line-height: 1.35; letter-spacing: -.025em; }
 .results :global(.patternCoverage) { gap: 24px; border-top: 1px solid var(--color-border); padding-top: 18px; }
-.results :global(.patternCoverage dd) { font-family: var(--font-display); font-size: 30px; font-weight: 680; color: var(--color-text); }
+.results :global(.patternCoverage dd) { font-family: var(--font-display); font-size: 30px; font-weight: 800; color: var(--color-text); }
 .results :global(.patternCoverage dt) { font-size: 12px; }
 .results :global(.patternFindings) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 22px; }
 .results :global(.patternFinding) { border-color: var(--color-border); border-radius: 16px; padding: 24px; box-shadow: none; }

@@ -59,3 +59,4 @@ What it does: Separates observed and estimated regions with readable scales and 
 @media (prefers-reduced-motion: reduce) {
   .chart.chart :global(.forecastActual), .chart.chart :global(.forecastEstimate), .chart.chart :global(.forecastBand) { animation: none; }
 }
+.eyebrow { font-family: var(--font-mono); font-size: 11px !important; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }

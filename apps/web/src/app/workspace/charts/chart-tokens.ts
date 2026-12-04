@@ -1,5 +1,5 @@
 /* Use case: Gives every kit chart one shared light and dark appearance.
-What it does: Supplies the validated ultramarine palette (indigo, orange, teal, amber, pink, green, sky, red) as fallbacks and resolves the page's design tokens (--chart-1…8, then --color-text, --color-text-muted, --color-border, --color-surface) at render time, including an orange → surface → indigo diverging ramp mixed from those tokens. */
+What it does: Supplies the validated Osalytix palette (blue, teal, orange, sky, magenta, amber, violet, green; checked with the dataviz validator in both modes) as fallbacks and resolves the page's design tokens (--chart-1…8, then --color-text, --color-text-muted, --color-border, --color-surface) at render time, including an orange → surface → blue diverging ramp mixed from those tokens. */
 
 export type ChartTokens = {
   series: string[];
@@ -13,16 +13,16 @@ export type ChartTokens = {
 };
 
 const light: ChartTokens = {
-  series: ["#4f46e5", "#f47230", "#00a88f", "#e2a100", "#d9488f", "#11823b", "#2e9be6", "#e5484d"],
-  ink: "#0e1330", muted: "#5a6283", grid: "#e4e8f4", surface: "#ffffff", other: "#9aa1bd",
-  font: "Inter, system-ui, sans-serif",
-  diverging: ["#f47230", "#f8a57b", "#fcd8c6", "#ffffff", "#cbc8fa", "#8d87ef", "#4f46e5"],
+  series: ["#2f6bff", "#038f81", "#f47230", "#0284d6", "#e24d8b", "#e09a00", "#7c5cff", "#0a8a2f"],
+  ink: "#0b1a3d", muted: "#55627d", grid: "#e2e7f1", surface: "#ffffff", other: "#9aa6bf",
+  font: "DM Sans, system-ui, sans-serif",
+  diverging: ["#f47230", "#f8a57b", "#fcd8c6", "#ffffff", "#c9d8ff", "#83a6ff", "#2f6bff"],
 };
 const dark: ChartTokens = {
-  series: ["#8b85ff", "#e46c30", "#0ea488", "#c48c08", "#e66aa6", "#2fa654", "#3a9ce0", "#ef6468"],
-  ink: "#eceefb", muted: "#9298bd", grid: "#262c52", surface: "#111530", other: "#5d6390",
+  series: ["#4d8dff", "#03ad9c", "#e76624", "#1f9cf0", "#e8609c", "#d28e05", "#9a84ff", "#2fa64c"],
+  ink: "#eaf0ff", muted: "#9aa9c7", grid: "#1a2546", surface: "#0c1530", other: "#5b6a8f",
   font: light.font,
-  diverging: ["#e46c30", "#9a4a2e", "#4f2e2c", "#111530", "#33336f", "#5f5bb8", "#8b85ff"],
+  diverging: ["#e76624", "#94431f", "#4a2c27", "#0c1530", "#1c2f66", "#3460b8", "#4d8dff"],
 };
 
 export function defaultTokens(isDark: boolean): ChartTokens {
@@ -50,7 +50,7 @@ export function readTokens(element: HTMLElement, isDark: boolean): ChartTokens {
   try {
     const series = base.series.map((color, index) => resolve(`--chart-${index + 1}`, color));
     const surface = resolve("--chart-surface", base.surface, "--color-surface");
-    const [negative, positive] = [series[1], series[0]];
+    const [negative, positive] = [series[2], series[0]];
     return {
       ...base,
       series,

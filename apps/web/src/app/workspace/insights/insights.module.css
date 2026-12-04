@@ -1,20 +1,20 @@
 /* Use case: Lays out the analyst overview as a calm, scannable Liveboard.
-What it does: Styles KPI tiles, insight cards with staggered entrance, the green double-checked badge, skeletons and proposed actions using shared design tokens, down to 320px wide. */
+What it does: Styles KPI tiles, glass insight cards (oisol.ai Osalytix agent-window look) with staggered entrance, the green double-checked tag, skeletons and proposed actions using shared design tokens, down to 320px wide. */
 
 .overview { display: grid; gap: 20px; min-width: 0; margin-block: 8px 28px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
 .heading { display: grid; gap: 4px; }
-.overline { font-family: var(--font-product); font-size: 12px; font-weight: 600 !important; line-height: 16px; font-weight: 400; letter-spacing: 0; color: var(--color-text-muted); }
-.heading h3, .proposed h3 { margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 680; letter-spacing: -.01em; color: var(--color-text); text-wrap: balance; }
+.overline { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; line-height: 16px; color: var(--color-text-muted); }
+.heading h3, .proposed h3 { margin: 0; font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 28px); line-height: 1.2; font-weight: 800; letter-spacing: -.03em; color: var(--color-text); text-wrap: balance; }
 .heading p, .proposed p { margin: 0; max-width: 72ch; font-size: 14px; line-height: 20px; color: var(--color-text-secondary); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
-.card { --receipt: var(--color-surface-raised, var(--color-surface)); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin-bottom: 8px; padding: 20px 20px 24px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--receipt); box-shadow: var(--shadow-1); color: var(--color-text); overflow-wrap: anywhere; animation: rise 320ms cubic-bezier(.3, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 40ms); transition: box-shadow 120ms cubic-bezier(.2, 0, 0, 1), border-color 120ms; }
-.card:hover { box-shadow: var(--shadow-1); border-color: var(--color-border-strong); }
+.card { --receipt: var(--color-surface-raised, var(--color-surface)); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin-bottom: 8px; padding: 20px 20px 24px; border: 1px solid var(--color-border); border-radius: var(--radius-xl); background: var(--receipt); box-shadow: var(--shadow-2); color: var(--color-text); overflow-wrap: anywhere; animation: rise 320ms cubic-bezier(.3, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 40ms); transition: box-shadow 120ms cubic-bezier(.2, 0, 0, 1), border-color 120ms; }
+.card:hover { box-shadow: var(--shadow-2), 0 0 30px -18px var(--glow); border-color: var(--color-border-strong); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .cardHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .analyst { font-family: var(--font-product); font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-text-muted); }
-.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 0; border-radius: var(--radius-full); background: var(--color-success-subtle); color: var(--color-success); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0; cursor: help; }
-.cardTitle { margin: 0; font-family: var(--font-display); font-size: 19px; line-height: 25px; font-weight: 680; letter-spacing: -.01em; text-wrap: balance; }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 7px; border: 1px solid color-mix(in srgb, var(--color-up) 35%, transparent); border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-up) 12%, transparent); color: var(--color-success); font-size: 11px; line-height: 16px; font-weight: 600; white-space: nowrap; letter-spacing: 0; cursor: help; }
+.cardTitle { margin: 0; font-family: var(--font-display); font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
 .summary { margin: -4px 0 0; font-size: 14px; line-height: 20px; color: var(--color-text-secondary); }
 .card :global(figure) figcaption { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); }
 .evidence { list-style: none; display: grid; gap: 0; margin: 0; padding: 0; border-top: 1px solid var(--color-border); font-family: var(--font-product); font-variant-numeric: tabular-nums; }
@@ -27,8 +27,9 @@ What it does: Styles KPI tiles, insight cards with staggered entrance, the green
 .action svg, .primaryAction svg { flex-shrink: 0; transition: transform 120ms cubic-bezier(.2, 0, 0, 1); }
 .action:hover { background: var(--color-surface-hover); }
 .action:hover svg, .primaryAction:hover svg { transform: translateX(2px); }
-.primaryAction { border-color: transparent; background: var(--color-primary); color: var(--color-on-primary); }
-.primaryAction:hover { background: var(--color-primary-hover); }
+.primaryAction { border-color: transparent; background: var(--grad-action); color: var(--color-on-primary); box-shadow: var(--shadow-glow); }
+.primaryAction:hover { background: var(--grad-action); }
+.action:hover { border-color: color-mix(in srgb, var(--a-sky) 50%, transparent); }
 .action:focus-visible, .primaryAction:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 .details { font-size: 13px; color: var(--color-text-secondary); }
 .details summary { min-height: 32px; padding: 6px 0; cursor: pointer; font-weight: 500; }
@@ -55,23 +56,23 @@ What it does: Styles KPI tiles, insight cards with staggered entrance, the green
 }
 .proposedGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
 .proposedItem { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 6px; min-width: 0; min-height: 44px; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; animation: rise 320ms cubic-bezier(.3, 0, 0, 1) both; animation-delay: calc(var(--i, 0) * 40ms); transition: border-color 120ms cubic-bezier(.2, 0, 0, 1), box-shadow 120ms, transform 120ms; }
-.proposedItem:hover { border-color: var(--color-text); box-shadow: var(--shadow-1); }
+.proposedItem:hover { border-color: color-mix(in srgb, var(--a-sky) 55%, transparent); box-shadow: 0 0 26px -14px var(--glow); }
 .proposedItem:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 .proposedItem strong { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 20px; font-weight: 600; }
-.proposedItem strong svg { flex-shrink: 0; margin-top: 3px; color: var(--color-primary-text); transition: transform 120ms cubic-bezier(.2, 0, 0, 1); }
+.proposedItem strong svg { flex-shrink: 0; margin-top: 3px; color: var(--a-sky); transition: transform 120ms cubic-bezier(.2, 0, 0, 1); }
 .proposedItem:hover strong svg { transform: translateX(3px); }
 .proposedItem > span:not(.proposedGroup) { font-size: 13px; line-height: 18px; color: var(--color-text-secondary); }
-.proposedGroup { order: -1; align-self: flex-start; padding: 1px 8px; border-radius: var(--radius-full); background: var(--color-surface-sunken); color: var(--color-text-muted); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: .04em; }
-.proposedLead { border-color: var(--color-text); }
+.proposedGroup { order: -1; align-self: flex-start; padding: 1px 8px; border-radius: var(--radius-full); background: var(--color-surface-sunken); color: var(--color-text-muted); font-family: var(--font-mono); font-size: 10px; line-height: 16px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+.proposedLead { border-color: color-mix(in srgb, var(--a-sky) 55%, transparent); box-shadow: inset 3px 0 0 var(--a-sky), 0 0 30px -16px var(--glow); }
 @media (prefers-reduced-motion: reduce) { .proposedItem { animation: none; transition: none; } .proposedItem:hover strong svg { transform: none; } }
-.kind { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: var(--radius-full); font-family: var(--font-product); font-size: 11.5px; line-height: 18px; font-weight: 400; letter-spacing: .02em; background: var(--color-success-subtle); color: var(--color-success); }
+.kind { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: var(--radius-full); font-family: var(--font-mono); font-size: 10.5px; line-height: 18px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; background: color-mix(in srgb, var(--a-sky) 12%, transparent); color: var(--color-primary-text); }
 .kind[data-tone="watch"] { background: var(--color-warning-subtle); color: var(--color-warning); }
 .kind[data-tone="info"] { background: var(--color-surface-sunken); color: var(--color-text-secondary); }
 .section { display: grid; gap: 12px; }
-.sectionTitle { margin: 8px 0 0; font-family: var(--font-display); font-size: 18px; line-height: 24px; font-weight: 680; color: var(--color-text); }
+.sectionTitle { margin: 8px 0 0; font-family: var(--font-display); font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--color-text); }
 .cardTitle { scroll-margin-top: 80px; }
 .card:focus { outline: none; }
-.card[data-highlight] { border-color: var(--color-text); animation: spotlight 1600ms cubic-bezier(.2, 0, 0, 1); }
+.card[data-highlight] { border-color: var(--a-sky); animation: spotlight 1600ms cubic-bezier(.2, 0, 0, 1); }
 @keyframes spotlight { 0%, 60% { box-shadow: 0 0 0 4px var(--color-primary-subtle); } 100% { box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { .card[data-highlight] { animation: none; box-shadow: 0 0 0 4px var(--color-primary-subtle); } }
 .card { scroll-margin-top: 88px; }
@@ -79,7 +80,7 @@ What it does: Styles KPI tiles, insight cards with staggered entrance, the green
 .tabs::-webkit-scrollbar { display: none; }
 .overview .tabs button { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 120ms cubic-bezier(.2, 0, 0, 1), border-color 120ms; }
 .overview .tabs button:hover { color: var(--color-text); }
-.overview .tabs button[aria-selected="true"] { color: var(--color-primary-text); border-bottom-color: var(--color-primary); }
+.overview .tabs button[aria-selected="true"] { color: var(--color-text); border-bottom-color: var(--a-sky); box-shadow: inset 0 -2px 0 var(--a-sky), 0 10px 18px -16px var(--glow); }
 .overview .tabs button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; border-radius: var(--radius-xs); }
 .tabCount { min-width: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--color-surface-sunken); color: var(--color-text-muted); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; text-align: center; }
 .tabs button[aria-selected="true"] .tabCount { background: var(--color-primary-subtle); color: var(--color-primary-text); }

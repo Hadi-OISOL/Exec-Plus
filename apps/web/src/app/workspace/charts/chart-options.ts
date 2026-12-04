@@ -27,7 +27,7 @@ function base(tokens: ChartTokens, context: KitContext): EChartsCoreOption {
     textStyle: { fontFamily: tokens.font, color: tokens.ink },
     tooltip: {
       trigger: "item", confine: true, backgroundColor: tokens.surface, borderColor: tokens.grid, borderWidth: 1, padding: [10, 12],
-      textStyle: { color: tokens.ink, fontFamily: tokens.font, fontSize: 13 }, extraCssText: "border-radius:4px;box-shadow:0 10px 24px -16px rgba(20,32,27,.45);font-variant-numeric:tabular-nums;",
+      textStyle: { color: tokens.ink, fontFamily: tokens.font, fontSize: 13 }, extraCssText: "border-radius:10px;box-shadow:0 18px 40px -18px rgba(4,12,40,.55);font-variant-numeric:tabular-nums;",
     },
   };
 }
@@ -37,6 +37,19 @@ function axes(tokens: ChartTokens) {
     category: { axisLine: { lineStyle: { color: tokens.grid } }, axisTick: { show: false }, axisLabel: { color: tokens.muted, fontSize: 12, hideOverlap: true } },
     value: { splitLine: { lineStyle: { color: tokens.grid, type: [3, 3] } }, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: tokens.muted, fontSize: 11, hideOverlap: true } },
   };
+}
+
+export function fade(color: string, alpha: number): string {
+  const channels = color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/)?.slice(1, 4) ?? (/^#[0-9a-f]{6}$/i.test(color) ? [1, 3, 5].map(index => String(parseInt(color.slice(index, index + 2), 16))) : null);
+  return channels ? `rgba(${channels.join(", ")}, ${alpha})` : color;
+}
+
+function ramp(from: string, to: string, horizontal: boolean) {
+  return { type: "linear", x: 0, y: horizontal ? 0 : 1, x2: horizontal ? 1 : 0, y2: 0, colorStops: [{ offset: 0, color: from }, { offset: 1, color: to }] };
+}
+
+function peakIndex(values: (string | null)[]): number {
+  return values.reduce<number>((best, value, index) => { const number = plotNumber(value); return number !== null && (best < 0 || number > (plotNumber(values[best]) ?? -Infinity)) ? index : best; }, -1);
 }
 
 function stagger(context: KitContext) {
@@ -95,7 +108,7 @@ export function makeKitOption(spec: ChartSpec, tokens: ChartTokens, context: Kit
         xAxis: horizontal ? value : category, yAxis: horizontal ? category : value,
         series: spec.series.map((series, index) => ({
           type: "bar", name: series.name, barMaxWidth: horizontal ? 20 : 32, barGap: "20%", animationDelay: stagger(context),
-          itemStyle: { color: tokens.series[index % tokens.series.length], borderRadius: horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0] },
+          itemStyle: { color: single ? ramp(tokens.series[0], tokens.series[3], horizontal) : tokens.series[index % tokens.series.length], borderRadius: horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0] },
           emphasis: { focus: "series" },
           label: { show: horizontal && single && !narrow && spec.categories.length <= 16, position: "right", color: tokens.ink, fontSize: 12, formatter: (item: { dataIndex: number }) => readableMetric(series.values[item.dataIndex]) },
           tooltip: { formatter: (item: { dataIndex: number }) => tip(spec.categories[item.dataIndex] ?? "", [[series.name, `${displayMetric(series.values[item.dataIndex])}${unit}`]]) },
@@ -110,17 +123,25 @@ export function makeKitOption(spec: ChartSpec, tokens: ChartTokens, context: Kit
       grid: { left: 8, right: 16, top: spec.series.length > 1 ? 36 : 12, bottom: 8, containLabel: true },
       xAxis: { type: "category", boundaryGap: false, data: spec.x, ...axis.category },
       yAxis: { type: "value", scale: true, ...axis.value },
-      series: spec.series.map((series, index) => ({
-        type: "line", name: series.name, smooth: false, connectNulls: false, symbol: "circle", symbolSize: 8, showSymbol: false,
-        lineStyle: { width: 2 }, itemStyle: { color: tokens.series[index % tokens.series.length], borderColor: tokens.surface, borderWidth: 2 },
-        areaStyle: spec.area ? { opacity: 0.16 } : undefined, emphasis: { focus: "series" }, data: series.values.map(plotNumber),
-      })),
+      series: spec.series.map((series, index) => {
+        const color = tokens.series[index % tokens.series.length];
+        const peak = spec.series.length === 1 ? peakIndex(series.values) : -1;
+        return {
+          type: "line", name: series.name, smooth: false, connectNulls: false, symbol: "circle", symbolSize: 8, showSymbol: false,
+          lineStyle: { width: 2.5, color }, itemStyle: { color, borderColor: tokens.surface, borderWidth: 2 },
+          areaStyle: spec.area || spec.series.length === 1 ? { color: { type: "linear", x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: fade(color, spec.area ? 0.34 : 0.2) }, { offset: 1, color: fade(color, 0) }] } } : undefined,
+          emphasis: { focus: "series" }, data: series.values.map(plotNumber),
+          markPoint: peak >= 0 && spec.x.length > 2 ? { symbol: "circle", symbolSize: 10, itemStyle: { color: tokens.series[1], borderColor: tokens.surface, borderWidth: 2 }, tooltip: { show: false },
+            label: { show: true, position: "top", distance: 8, color: tokens.ink, fontSize: 12, fontWeight: 700, formatter: () => readableMetric(series.values[peak]) },
+            data: [{ coord: [peak, plotNumber(series.values[peak])] }] } : undefined,
+        };
+      }),
     };
     case "histogram": return { ...option,
       grid: { left: 8, right: 16, top: 12, bottom: 8, containLabel: true },
       xAxis: { type: "category", data: spec.bins.map(bin => bin.label), ...axis.category },
       yAxis: { type: "value", ...axis.value, minInterval: 1 },
-      series: [{ type: "bar", barCategoryGap: 1, animationDelay: stagger(context), itemStyle: { color: tokens.series[0], borderRadius: [4, 4, 0, 0] },
+      series: [{ type: "bar", barCategoryGap: 1, animationDelay: stagger(context), itemStyle: { color: ramp(tokens.series[0], tokens.series[3], false), borderRadius: [4, 4, 0, 0] },
         tooltip: { formatter: (item: { dataIndex: number }) => tip(spec.bins[item.dataIndex]?.label ?? "", [["Count", displayMetric(spec.bins[item.dataIndex]?.count)]]) },
         data: spec.bins.map(bin => plotNumber(bin.count)) }],
     };
@@ -151,7 +172,7 @@ export function makeKitOption(spec: ChartSpec, tokens: ChartTokens, context: Kit
       series: [{ type: "boxplot", itemStyle: { color: tokens.surface, borderColor: tokens.series[0], borderWidth: 1.5 }, boxWidth: [8, 36],
         tooltip: { formatter: (item: { dataIndex: number }) => { const group = spec.groups[item.dataIndex]; return group ? tip(group.label, [["Highest", group.max], ["Upper quartile", group.q3], ["Median", group.median], ["Lower quartile", group.q1], ["Lowest", group.min]]) : ""; } },
         data: spec.groups.map(group => [group.min, group.q1, group.median, group.q3, group.max].map(value => plotNumber(value))) },
-      ...(spec.outliers?.length ? [{ type: "scatter", symbolSize: 8, itemStyle: { color: tokens.series[1], borderColor: tokens.surface, borderWidth: 1 },
+      ...(spec.outliers?.length ? [{ type: "scatter", symbolSize: 8, itemStyle: { color: tokens.series[2], borderColor: tokens.surface, borderWidth: 1 },
         tooltip: { formatter: (item: { dataIndex: number }) => { const point = spec.outliers![item.dataIndex]; return point ? tip("Unusual value", [["Value", `${displayMetric(point.value)}${unit}`], ...(point.count ? [["Rows", point.count] as [string, string]] : [])]) : ""; } },
         data: spec.outliers.map(point => [Math.max(0, spec.groups.findIndex(group => group.label === point.group)), plotNumber(point.value)]) }] : [])],
     };

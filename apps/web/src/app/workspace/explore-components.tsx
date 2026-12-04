@@ -6,31 +6,30 @@ import type { ApiRequest } from "./profile-panel";
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
   const paths: Record<string, string> = {
-    memory: "M9 3H6v3 M15 3h3v3 M9 21H6v-3 M15 21h3v-3 M3 9v6 M21 9v6 M8 8h8v8H8z M12 10v4 M10 12h4",
+    memory: "M10 3a2 2 0 0 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 0 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 0 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4Z",
     patterns: "M5 6a2 2 0 1 0 0 .1 M17 4a2 2 0 1 0 0 .1 M19 17a2 2 0 1 0 0 .1 M7 18a2 2 0 1 0 0 .1 M7 6l8-2 M18 6l1 9 M17 18H9 M6 8l1 8 M7 7l10 9",
-    search: "M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
-    studies: "M3 3h8v8H3z M15 3h6v5h-6z M3 15h8v6H3z M15 12h6v9h-6z",
-    refresh: "M20 7v5h-5 M4 17v-5h5 M5 7a8 8 0 0 1 13-2l2 3 M4 16l2 3a8 8 0 0 0 13-2",
-    overview: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
-    data: "M4 4h16v16H4z M4 9h16 M4 14h16 M10 4v16",
-    prepare: "M4 7h16 M4 17h16 M8 4v6 M16 14v6",
-    documents: "M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h5",
-    saved: "M6 3h12v18l-6-4-6 4z",
-    forecasts: "M3 20V4 M3 20h18 M5 16l5-6 4 3 7-9 M17 4h4v4",
-    decisions: "M12 3v6 M12 9L5 15 M12 9l7 6 M3 15h4v6H3z M17 15h4v6h-4z",
-    audit: "M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h3",
-    support:
-      "M4 13v-1a8 8 0 0 1 16 0v5h-4v-6h4 M4 11h4v6H4z M20 17a4 4 0 0 1-4 4h-4",
-    admin: "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M9 12l2 2 4-4",
-    usage: "M3 20h18 M6 17v-5 M12 17V4 M18 17V8",
-    team: "M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M16 4a4 4 0 0 1 0 8 M21 21v-2a4 4 0 0 0-3-4 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
-    chat: "M21 11a9 9 0 0 1-9 9H4l-2 2V11a9 9 0 0 1 19 0 M7 10h10 M7 14h6",
-    upload: "M12 16V3 M7 8l5-5 5 5 M4 15v6h16v-6",
+    search: "M20 20l-4.2-4.2 M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
+    studies: "M12 3 2 8l10 5 10-5-10-5Z M2 13l10 5 10-5",
+    refresh: "M20 7v5h-5 M4 17v-5h5 M5.5 8.5A7.5 7.5 0 0 1 18 7l2 3 M4 14l2 3a7.5 7.5 0 0 0 12.5-1.5",
+    overview: "M5 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M15 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M5 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Z M15 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Z",
+    data: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M3 9h18 M9 9v11",
+    prepare: "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6",
+    documents: "M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4Z M20 4h-6a3 3 0 0 0-3 3 M20 4v14h-7",
+    saved: "M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1Z",
+    forecasts: "M3 3v18h18 M7 15l4-5 3 3 6-7 M16 6h4v4",
+    decisions: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z M12 11.5a.5.5 0 1 0 0 1 .5.5 0 0 0 0-1Z",
+    audit: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7v5l3 2",
+    support: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z M5.6 5.6l3.6 3.6 M14.8 14.8l3.6 3.6 M18.4 5.6l-3.6 3.6 M9.2 14.8l-3.6 3.6",
+    admin: "M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z M9 12l2 2 4-4",
+    usage: "M3 20h4v-5H3Z M10 20h4V10h-4Z M17 20h4V4h-4Z",
+    team: "M9 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z M2.5 20a6.5 6.5 0 0 1 13 0 M16 4.5a3.5 3.5 0 0 1 0 7 M21.5 20a6.5 6.5 0 0 0-4-6",
+    chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z M9 11h.01 M12 11h.01 M15 11h.01",
+    upload: "M12 15V3 M7 8l5-5 5 5 M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
     arrow: "M5 12h14 M13 6l6 6-6 6",
-    check: "M4 12l5 5L20 6",
+    check: "M5 12.5l4.5 4.5L19 7.5",
     more: "M5 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z M19 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z",
-    sparkle: "M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z",
-    sidebar: "M4 4h16v16H4z M9 4v16",
+    sparkle: "M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2Z",
+    sidebar: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M9 4v16",
     plus: "M12 5v14 M5 12h14",
     close: "M6 6l12 12 M18 6L6 18",
   };
@@ -41,7 +40,7 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
