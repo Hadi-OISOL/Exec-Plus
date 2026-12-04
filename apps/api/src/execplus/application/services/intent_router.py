@@ -460,9 +460,13 @@ _SYSTEM_PROMPT = (
 )
 
 
+def _inline(label: object) -> str:
+    return json.dumps(str(label), ensure_ascii=False)[1:-1]
+
+
 def _describe_view(view: DatasetView) -> str:
-    metrics = ", ".join(sorted(view.metrics)) or "(none)"
-    dimensions = ", ".join(sorted(view.dimensions)) or "(none)"
+    metrics = ", ".join(map(_inline, sorted(view.metrics))) or "(none)"
+    dimensions = ", ".join(map(_inline, sorted(view.dimensions))) or "(none)"
     columns = json.dumps([{"name": col.name, "type": col.type} for col in view.columns])
     meaning = (
         json.dumps(view.definition, ensure_ascii=False) if view.definition else "(profile only)"
@@ -532,12 +536,12 @@ def _describe_prior_turn(lineage: CalculationLineage) -> str:
     # A structured reference to the prior turn's resolved plan, not its raw
     # question text or the model's prose reply, so follow-ups are grounded in
     # what was actually executed rather than a growing transcript.
-    grouping = ", ".join(lineage.grouping) or "(none)"
-    filters = "; ".join(lineage.filters) or "(none)"
+    grouping = ", ".join(map(_inline, lineage.grouping)) or "(none)"
+    filters = "; ".join(map(_inline, lineage.filters)) or "(none)"
     if period := prior_period(lineage):
-        grouping += f" per {period}"
+        grouping += f" per {_inline(period)}"
     return (
-        f"Previous turn: {lineage.aggregation} of {lineage.metric}, "
+        f"Previous turn: {_inline(lineage.aggregation)} of {_inline(lineage.metric)}, "
         f"grouped by {grouping}, filtered by {filters}."
     )
 

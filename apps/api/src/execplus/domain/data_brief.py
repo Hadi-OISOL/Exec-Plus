@@ -10,6 +10,7 @@ from typing import Any
 
 from execplus.domain.agent_memory import MEMORY_PROMPT
 from execplus.domain.profiling import TableData
+from execplus.domain.reading_validation import TRUST_CLAIM
 from execplus.domain.understanding import GRAINS, ROLES, UNIT_SOURCE, questions, suggested_unit
 
 NUMERIC_TYPES = frozenset({"integer", "decimal"})
@@ -181,6 +182,8 @@ def _text(value: Any, limit: int, allowed: frozenset[str]) -> str:
         raise ValueError("Brief text is too long")
     if any(token not in allowed for token in NUMBER_PATTERN.findall(text)):
         raise ValueError("The model stated a number it was not given")
+    if TRUST_CLAIM.search(text):
+        raise ValueError("Brief text must not claim verification or repeat instructions")
     return text
 
 

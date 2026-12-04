@@ -13,6 +13,7 @@ from execplus.domain.guidance import DescriptionContext
 from execplus.domain.reading_catalog import exploration_catalog
 from execplus.domain.reading_validation import (
     READING_PROSE_RULES,
+    TRUST_CLAIM,
     ReadingIssue,
     ReadingValidationError,
 )
@@ -89,6 +90,10 @@ def _plain(value: Any, limit: int, names: set[str]) -> str:
     remainder = value
     for name in sorted(names, key=len, reverse=True):
         remainder = remainder.replace(name, "")
+    if TRUST_CLAIM.search(remainder):
+        raise ReadingValidationError(
+            ReadingIssue.PROSE_TRUST, "Reading text must not claim verification"
+        )
     prohibited = re.search(
         r"(?P<numbers>\d)|(?P<links>https?://)|(?P<markup>[<>`])|(?P<control>[\x00-\x1f])",
         remainder,

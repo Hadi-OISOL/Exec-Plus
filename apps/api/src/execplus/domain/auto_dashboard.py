@@ -19,6 +19,7 @@ from execplus.domain.discovery import category_candidates, measure_candidates, n
 from execplus.domain.guidance import DescriptionContext
 from execplus.domain.insights import queryable
 from execplus.domain.models import QueryResult, Scalar
+from execplus.domain.reading_validation import TRUST_CLAIM
 from execplus.domain.semantics import RECORD_COUNT, AggregationKind, MetricRequest
 
 VERSION = "auto-dashboard-v1"
@@ -315,6 +316,8 @@ def _plain(value: Any, limit: int, allowed: set[str]) -> str:
     text = " ".join(value.split())
     if not text or len(text) > limit or any(ord(char) < 32 for char in text):
         raise ValueError("Tile text is empty, too long or not plain")
+    if TRUST_CLAIM.search(text):
+        raise ValueError("Tile text must not claim verification or repeat instructions")
     if any(token not in allowed for token in NUMBER.findall(text)):
         raise ValueError("The model stated a number it was not given")
     return text

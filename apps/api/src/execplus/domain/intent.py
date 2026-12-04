@@ -13,6 +13,7 @@ from typing import Any, cast
 
 from execplus.domain.guidance import GUIDANCE_FOCUSES, mentioned_columns, words
 from execplus.domain.models import QuestionKind
+from execplus.domain.reading_validation import TRUST_CLAIM
 from execplus.domain.semantics import (
     MISSING_OPERATORS,
     RECORD_COUNT,
@@ -52,6 +53,21 @@ class RoutedIntent:
 
 
 INVALID_PLAN = "invalid_plan"
+
+
+def _model_text(value: Any, default: str, view: DatasetView, limit: int = 700) -> str:
+    text = value.strip() if isinstance(value, str) else ""
+    remainder = text
+    for name in sorted((column.name for column in view.columns), key=len, reverse=True):
+        remainder = remainder.replace(name, "")
+    if (
+        not text
+        or len(text) > limit
+        or re.search(r"\d|https?://|www\.|[<>`]|[\x00-\x1f]", remainder, re.IGNORECASE)
+        or TRUST_CLAIM.search(remainder)
+    ):
+        return default
+    return text
 
 
 def _unsupported(message: str, issue: str = INVALID_PLAN) -> RoutedIntent:
@@ -324,7 +340,8 @@ def _unverified_conversation_claims(message: str) -> bool:
     # This is a conservative claim boundary, not proof of arbitrary prose's truth.
     normalized = words(message)
     return bool(
-        re.search(
+        TRUST_CLAIM.search(message)
+        or re.search(
             r"\b(?:i|we) (?:have |ve |just |already |now |successfully )*"
             r"(?:saved|updated|changed|remember|remembered|recall|recalled|retrieved|"
             r"analyzed|analysed|calculated|computed|checked|inspected|read|opened|loaded|"
@@ -553,8 +570,12 @@ def route_response(raw: str, view: DatasetView) -> RoutedIntent:
         return RoutedIntent(kind, guide_columns=tuple(columns), guide_focus=focus)
     if kind == QuestionKind.AMBIGUOUS:
         options = payload.get("options")
-        clean = tuple(str(option) for option in options) if isinstance(options, list) else ()
-        message = str(payload.get("message") or "This question is ambiguous.")
+        clean = (
+            tuple(option for option in options if _model_text(option, "", view, 120))
+            if isinstance(options, list)
+            else ()
+        )
+        message = _model_text(payload.get("message"), "This question is ambiguous.", view)
         return RoutedIntent(QuestionKind.AMBIGUOUS, options=clean, message=message)
     if kind == QuestionKind.TEXTUAL:
         query = payload.get("query")
@@ -565,13 +586,16 @@ def route_response(raw: str, view: DatasetView) -> RoutedIntent:
             and set(payload) == {"kind", "query"}
         ):
             return RoutedIntent(kind, document_query=query.strip())
-        message = str(
-            payload.get("message")
-            or "This looks like a question needing a text answer, which isn't supported yet."
+        message = _model_text(
+            payload.get("message"),
+            "This looks like a question needing a text answer, which isn't supported yet.",
+            view,
         )
         return RoutedIntent(QuestionKind.TEXTUAL, message=message)
-    fallback = payload.get("message") or "This question is outside the supported scope."
-    return _unsupported(str(fallback), "")
+    fallback = _model_text(
+        payload.get("message"), "This question is outside the supported scope.", view
+    )
+    return _unsupported(fallback, "")
 
 
 def canonical_cohort(question: str, view: DatasetView) -> RoutedIntent | None:
