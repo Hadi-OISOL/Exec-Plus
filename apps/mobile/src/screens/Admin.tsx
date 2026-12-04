@@ -1,12 +1,13 @@
 /* Use case: The staff-only operations console on the phone.
-What it does: Checks the person's staff role, then lets staff admins search workspace metadata and job health and acknowledge or resolve incidents, and lets support staff work the support queue (read, reply, change status/priority/assignee, reopen); others see a polite staff-only notice. */
+What it does: Checks the person's staff role, then lets staff admins search workspace metadata and job health, assign local plan allowances, acknowledge or resolve incidents and adjust incident alert limits, and lets support staff work the support queue (read, reply, change status/priority/assignee, reopen); others see a polite staff-only notice. */
 
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { api } from "../api";
 import { useNav } from "../nav";
 import { color, space } from "../theme";
-import { Button, Choice, Disclosure, Empty, Field, Line, ListItem, Loading, Notice, P, Pick, Receipt, Screen, Stamp, s, when, why } from "../ui";
+import { percentOf, pointsOf } from "../admin-values";
+import { Button, Choice, Disclosure, Empty, Field, Kicker, Line, ListItem, Loading, Notice, P, Pick, Receipt, Screen, Stamp, Toggle, s, when, why } from "../ui";
 
 type Summary = { id: string; name: string; created_at: string; seat_limit: number; active_seats: number; uploads: number; storage_bytes: number; plan: { id: string; billing: string } };
 type Detail = Summary & { owners: { id: string; email: string }[]; datasets: number; documents: number; forecasts: number; jobs: Record<string, number>; support: Record<string, number> };
@@ -116,6 +117,7 @@ function Workspaces() {
           {Object.entries(detail.support).map(([k, v]) => (
             <Line key={`support-${k}`} label={`Support ${human(k)}`} value={v} />
           ))}
+          <PlanAssignment workspaceId={detail.id} />
           <Button kind="ghost" label="Close" onPress={() => setDetail(null)} />
         </Receipt>
       ) : null}
@@ -144,11 +146,11 @@ function Workspaces() {
 
 function Incidents() {
   const [filter, setFilter] = useState("active");
-  const [report, setReport] = useState<{ incidents: Incident[]; collector: Collector } | null>(null);
+  const [report, setReport] = useState<{ incidents: Incident[]; collector: Collector; metrics?: Metric[] } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const load = () =>
-    api<{ incidents: Incident[]; collector: Collector }>(`/admin/incidents?status=${filter}`)
+    api<{ incidents: Incident[]; collector: Collector; metrics?: Metric[] }>(`/admin/incidents?status=${filter}`)
       .then(setReport)
       .catch((cause) => setError(why(cause, "Could not load incidents.")));
   useEffect(() => {
@@ -194,10 +196,169 @@ function Incidents() {
               </View>
             </Receipt>
           ))}
-          <P muted>Alert thresholds are edited on the website.</P>
+          {report.metrics?.length ? <Thresholds metrics={report.metrics} onSaved={load} /> : null}
         </>
       )}
     </>
+  );
+}
+
+type Policy = { category: string; version: number; enabled: boolean; window_minutes: number; minimum_requests: number; minimum_failures: number; failure_basis_points: number };
+type Metric = {
+  category: string;
+  title: string;
+  policy: Policy;
+  state: "disabled" | "insufficient_data" | "alert" | "below_threshold";
+  requests: number;
+  rejected: number;
+  failure_rate: { numerator: string; denominator: string; percent_display: string | null };
+  mean_response_start_ms: string | null;
+};
+const METRIC_STATE = { disabled: "Alert off", insufficient_data: "Not enough requests", alert: "Above limit", below_threshold: "Below limit" };
+const WHOLE = /^\d+$/;
+
+function Thresholds({ metrics, onSaved }: { metrics: Metric[]; onSaved: () => void }) {
+  const [category, setCategory] = useState(metrics[0].category);
+  const selected = metrics.find((m) => m.category === category) ?? metrics[0];
+  return (
+    <>
+      <Kicker>Recorded request outcomes</Kicker>
+      {metrics.map((m) => (
+        <Receipt key={m.category} title={m.title} stamp={METRIC_STATE[m.state]} stampTone={m.state === "alert" ? "danger" : "field"}>
+          <Line label={`Requests · last ${m.policy.window_minutes} minutes`} value={m.requests} />
+          <Line
+            label="Server failures / requests"
+            value={`${m.failure_rate.numerator} / ${m.failure_rate.denominator}${m.failure_rate.percent_display !== null ? ` (${m.failure_rate.percent_display}%)` : ""}`}
+          />
+          <Line label="Rejected inputs or access" value={m.rejected} />
+          <Line label="Mean time to response headers" value={m.mean_response_start_ms !== null ? `${m.mean_response_start_ms} ms` : "No measurement yet"} />
+        </Receipt>
+      ))}
+      <Disclosure title="Adjust local alert limits">
+        <P muted>These limits control this screen only. They do not send email or page staff.</P>
+        <Pick label="Request category" value={selected.title} options={metrics.map((m) => m.title)} onChange={(t) => setCategory(metrics.find((m) => m.title === t)?.category ?? category)} />
+        <ThresholdForm key={`${selected.category}-${selected.policy.version}`} policy={selected.policy} onSaved={onSaved} />
+      </Disclosure>
+    </>
+  );
+}
+
+function ThresholdForm({ policy, onSaved }: { policy: Policy; onSaved: () => void }) {
+  const [enabled, setEnabled] = useState(policy.enabled);
+  const [windowMinutes, setWindowMinutes] = useState(String(policy.window_minutes));
+  const [requests, setRequests] = useState(String(policy.minimum_requests));
+  const [failures, setFailures] = useState(String(policy.minimum_failures));
+  const [percent, setPercent] = useState(percentOf(policy.failure_basis_points));
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  async function save() {
+    const points = pointsOf(percent);
+    const numbers = [windowMinutes, requests, failures];
+    if (!numbers.every((v) => WHOLE.test(v)) || Number(windowMinutes) < 1 || Number(windowMinutes) > 60 || Number(requests) < 1 || Number(failures) < 1)
+      return setNote("Look back is 1–60 minutes; minimum requests and failures are whole numbers of at least 1.");
+    if (points === null) return setNote("The failure rate limit is a percentage from 0 to 100 with at most two decimals.");
+    setBusy(true);
+    setNote("");
+    try {
+      await api(`/admin/incidents/thresholds/${policy.category}`, {
+        method: "PUT",
+        body: {
+          expected_version: policy.version,
+          enabled,
+          window_minutes: Number(windowMinutes),
+          minimum_requests: Number(requests),
+          minimum_failures: Number(failures),
+          failure_basis_points: points,
+        },
+      });
+      setNote("Alert settings saved. The next view uses the new limits.");
+      onSaved();
+    } catch (cause) {
+      setNote(why(cause, "Alert settings could not be saved. Reload and try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Toggle label="Enable this in-app alert" value={enabled} onChange={setEnabled} />
+      <Field label="Look back (completed minutes, 1–60)" value={windowMinutes} onChangeText={setWindowMinutes} keyboardType="number-pad" maxLength={2} />
+      <Field label="Minimum recorded requests" value={requests} onChangeText={setRequests} keyboardType="number-pad" maxLength={7} />
+      <Field label="Minimum server failures" value={failures} onChangeText={setFailures} keyboardType="number-pad" maxLength={7} />
+      <Field label="Failure rate limit (%)" value={percent} onChangeText={setPercent} keyboardType="decimal-pad" maxLength={6} />
+      <P muted>The alert appears when all three limits are met. Rejected requests (4xx) are counted apart from server failures (5xx).</P>
+      <Button label="Save alert settings" onPress={save} busy={busy} />
+      <Notice text={note} />
+    </>
+  );
+}
+
+type Assignment = { id: string; version: number; plan_key: string; starts_at: string; ends_at: string };
+type Plan = { key: string; name: string; version: number };
+
+function PlanAssignment({ workspaceId }: { workspaceId: string }) {
+  const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [assignment, setAssignment] = useState<Assignment | null>(null);
+  const [selected, setSelected] = useState("demo");
+  const [days, setDays] = useState("30");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    setPlans(null);
+    Promise.all([api<Plan[]>("/plans"), api<Assignment | null>(`/admin/workspaces/${workspaceId}/plan`)])
+      .then(([catalog, current]) => {
+        setPlans(catalog);
+        setAssignment(current);
+        setSelected(current?.plan_key ?? "demo");
+      })
+      .catch((cause) => setNote(why(cause, "Local plans could not be loaded.")));
+  }, [workspaceId, tick]);
+
+  async function assign() {
+    if (!WHOLE.test(days) || Number(days) < 1 || Number(days) > 366) return setNote("Choose 1 to 366 days.");
+    setBusy(true);
+    setNote("");
+    const start = new Date();
+    try {
+      const result = await api<Assignment>(`/admin/workspaces/${workspaceId}/plan`, {
+        method: "PUT",
+        body: {
+          expected_version: assignment?.version ?? 0,
+          plan_key: selected,
+          starts_at: start.toISOString(),
+          ends_at: new Date(start.getTime() + Number(days) * 86400000).toISOString(),
+        },
+      });
+      setAssignment(result);
+      setNote("Local allowance assigned. No payment or subscription was created.");
+    } catch (cause) {
+      setNote(why(cause, "The assignment could not be saved. Reload before retrying."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Disclosure title="Assign a local allowance">
+      <P muted>Administrator-controlled capacity only. There are no prices, payments or subscriptions.</P>
+      {assignment ? <Line label={`Current: ${assignment.plan_key} (version ${assignment.version})`} value={`${when(assignment.starts_at)} – ${when(assignment.ends_at)}`} /> : null}
+      {!plans ? (
+        note ? null : <Loading label="Loading available plans…" />
+      ) : (
+        <>
+          <Pick label="Local plan" value={plans.find((p) => p.key === selected)?.name ?? selected} options={plans.map((p) => p.name)} onChange={(n) => setSelected(plans.find((p) => p.name === n)?.key ?? selected)} />
+          <Field label="Days from now (1–366)" value={days} onChangeText={setDays} keyboardType="number-pad" maxLength={3} />
+          <P muted>This starts a new explicit period. Existing events within it count toward the allowance. No automatic renewal.</P>
+          <Button label="Assign local allowance" onPress={assign} busy={busy} />
+        </>
+      )}
+      <Notice text={note} />
+      <Button kind="ghost" label="Reload assignment" onPress={() => { setNote(""); setTick((n) => n + 1); }} disabled={busy} />
+    </Disclosure>
   );
 }
 

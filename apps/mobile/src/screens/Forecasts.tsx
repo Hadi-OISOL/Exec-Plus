@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { api, downloadAndShare, MIME, rootOf, Source } from "../api";
 import { useNav } from "../nav";
+import { DatePicker } from "../DatePicker";
 import { color, space } from "../theme";
 import {
   Button,
@@ -395,7 +396,7 @@ export function ForecastsScreen({ source }: { source: Source }) {
   function create() {
     const steps = Number(horizon);
     if (!/^\d+$/.test(horizon) || steps < 1 || steps > maxHorizon) return setError(`Periods to forecast must be a whole number from 1 to ${maxHorizon}.`);
-    if (!DATE.test(start) || !DATE.test(end)) return setError("Enter coverage dates as YYYY-MM-DD.");
+    if (!DATE.test(start) || !DATE.test(end)) return setError("Choose both coverage dates.");
     const chosen = predictors.filter((p) => p.column);
     submit({
       name: name.trim() || `${metricName} forecast`.slice(0, 100),
@@ -446,7 +447,7 @@ export function ForecastsScreen({ source }: { source: Source }) {
 
   function compare() {
     if (!selected || !options) return;
-    if (!DATE.test(actualStart) || !DATE.test(actualEnd)) return setError("Enter actual coverage dates as YYYY-MM-DD.");
+    if (!DATE.test(actualStart) || !DATE.test(actualEnd)) return setError("Choose both actual coverage dates.");
     work("Checking this file against the saved forecast…", async () => {
       const value = await api<Comparison>(`${datasetRoot}/forecasts/${selected.id}/compare`, {
         body: {
@@ -553,7 +554,12 @@ export function ForecastsScreen({ source }: { source: Source }) {
               {calendarEngine ? (
                 <>
                   <Pick label="Known event column (0 or 1 per row) · optional" options={["None", ...(options.event_columns ?? []).filter((c) => c !== metricName)]} value={eventColumn || "None"} onChange={(v) => setEventColumn(v === "None" ? "" : v)} />
-                  {eventColumn ? <Field label="Future event dates in the horizon" value={futureEvents} onChangeText={setFutureEvents} placeholder="2024-03-13, 2024-03-20" autoCapitalize="none" /> : null}
+                  {eventColumn ? (
+                    <>
+                      <Field label="Future event dates in the horizon" value={futureEvents} onChangeText={setFutureEvents} placeholder="2024-03-13, 2024-03-20" autoCapitalize="none" />
+                      <DatePicker label="Add an event date" value="" onChange={(v) => v && setFutureEvents((all) => (all.trim() ? `${all.trim()}, ${v}` : v))} />
+                    </>
+                  ) : null}
                 </>
               ) : null}
               {engine === "advanced-v5" ? (
@@ -566,6 +572,7 @@ export function ForecastsScreen({ source }: { source: Source }) {
                     />
                   ) : null}
                   <Field label="Holiday or closure dates" value={holidayDates} onChangeText={setHolidayDates} placeholder="2024-04-10, 2024-04-11" autoCapitalize="none" />
+                  <DatePicker label="Add a holiday or closure date" value="" onChange={(v) => v && setHolidayDates((all) => (all.trim() ? `${all.trim()}, ${v}` : v))} />
                   {predictors.map((p, i) => (
                     <View key={i} style={{ gap: space(2) }}>
                       <Pick
@@ -597,8 +604,8 @@ export function ForecastsScreen({ source }: { source: Source }) {
               ) : null}
               <Text style={s.label}>Complete source coverage</Text>
               <P muted>Choose a range in which this file has every observation. Monthly ranges start on the first and end on the last day of a month. Missing periods are not filled with zero.</P>
-              <Field label="Coverage start (YYYY-MM-DD)" value={start} onChangeText={(v) => { setStart(v); setConfirmed(false); }} autoCapitalize="none" maxLength={10} />
-              <Field label="Coverage end (YYYY-MM-DD)" value={end} onChangeText={(v) => { setEnd(v); setConfirmed(false); }} autoCapitalize="none" maxLength={10} />
+              <DatePicker label="Coverage start" value={start} max={end || undefined} onChange={(v) => { setStart(v); setConfirmed(false); }} />
+              <DatePicker label="Coverage end" value={end} min={start || undefined} onChange={(v) => { setEnd(v); setConfirmed(false); }} />
               <Field label="Forecast name" value={name} onChangeText={setName} placeholder={`${metricName} forecast`} maxLength={100} />
               <Toggle label={`Also evaluate a ${frequency === "daily" ? "7-day" : "12-month"} seasonal comparison`} value={seasonal} onChange={setSeasonal} />
               <Toggle label="I confirm the source covers every complete period in this range." value={confirmed} onChange={setConfirmed} />
@@ -617,8 +624,8 @@ export function ForecastsScreen({ source }: { source: Source }) {
           <P muted>Uses the open file, {source.upload.filename}. Pick an updated upload first if needed. The forecast is never retrained by a comparison.</P>
           {ready ? (
             <>
-              <Field label="Actual coverage start (YYYY-MM-DD)" value={actualStart} onChangeText={(v) => { setActualStart(v); setActualConfirmed(false); }} autoCapitalize="none" maxLength={10} />
-              <Field label="Actual coverage end (YYYY-MM-DD)" value={actualEnd} onChangeText={(v) => { setActualEnd(v); setActualConfirmed(false); }} autoCapitalize="none" maxLength={10} />
+              <DatePicker label="Actual coverage start" value={actualStart} max={actualEnd || undefined} onChange={(v) => { setActualStart(v); setActualConfirmed(false); }} />
+              <DatePicker label="Actual coverage end" value={actualEnd} min={actualStart || undefined} onChange={(v) => { setActualEnd(v); setActualConfirmed(false); }} />
               <Toggle label="I confirm this file completely covers these actual periods." value={actualConfirmed} onChange={setActualConfirmed} />
               <Button kind="secondary" label="Compare actual data" onPress={compare} busy={!!pending} disabled={!actualConfirmed} />
             </>

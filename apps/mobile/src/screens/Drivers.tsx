@@ -31,6 +31,8 @@ import {
   when,
   why,
 } from "../ui";
+import { DatePicker } from "../DatePicker";
+import { monthWindows } from "../date-values";
 import { ExportActions } from "./Forecasts";
 
 type Views = { state: string; revision_id: string; understanding_id: string; columns?: { name: string; role: string }[]; date_columns?: string[] };
@@ -70,18 +72,6 @@ const shown = (v: Exact | null | undefined) => v?.display ?? "Not defined";
 const frac = (v: Exact) => `${v.numerator}/${v.denominator}`;
 const member = (v: string | null | undefined) => v ?? "Missing value";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const pad = (n: number) => String(n).padStart(2, "0");
-const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
-
-function monthWindows(month: string, against: "previous" | "year") {
-  const match = /^(\d{4})-(\d{2})$/.exec(month);
-  if (!match) return null;
-  const year = Number(match[1]);
-  const current = Number(match[2]);
-  if (current < 1 || current > 12) return null;
-  const [y, m] = against === "year" ? [year - 1, current] : current === 1 ? [year - 1, 12] : [year, current - 1];
-  return [`${y}-${pad(m)}-01`, `${y}-${pad(m)}-${pad(lastDay(y, m))}`, `${year}-${pad(current)}-01`, `${year}-${pad(current)}-${pad(lastDay(year, current))}`];
-}
 
 function FieldChoices({ title, views, fields, setFields, decompose }: { title: string; views: Views; fields: Fields; setFields: (f: Fields) => void; decompose: boolean }) {
   const metrics = views.columns?.filter((c) => c.role === "metric").map((c) => c.name) ?? [];
@@ -336,16 +326,16 @@ export function DriversScreen({ source }: { source: Source }) {
               ) : (
                 <P muted>This file has no date field. Choose two snapshots instead.</P>
               )}
-              <Field
-                label="Quick month (YYYY-MM)"
-                value={month}
-                onChangeText={(v) => {
-                  setMonth(v);
-                  const w = monthWindows(v, against);
+              <DatePicker
+                label="Quick month"
+                help={month ? `Comparing ${month}. Any day in the month picks the whole month.` : "Pick any day in the month you want to explain."}
+                value={month ? `${month}-01` : ""}
+                onChange={(v) => {
+                  const picked = v.slice(0, 7);
+                  setMonth(picked);
+                  const w = monthWindows(picked, against);
                   if (w) setDates(w);
                 }}
-                autoCapitalize="none"
-                maxLength={7}
               />
               <Choice
                 label="Compare that month with"
@@ -358,13 +348,12 @@ export function DriversScreen({ source }: { source: Source }) {
                 }}
               />
               {["Baseline start", "Baseline end", "Comparison start", "Comparison end"].map((label, i) => (
-                <Field
+                <DatePicker
                   key={label}
-                  label={`${label} (YYYY-MM-DD)`}
+                  label={label}
                   value={dates[i]}
-                  onChangeText={(v) => setDates(dates.map((d, j) => (j === i ? v : d)))}
-                  autoCapitalize="none"
-                  maxLength={10}
+                  min={i > 0 && dates[i - 1] ? dates[i - 1] : undefined}
+                  onChange={(v) => setDates(dates.map((d, j) => (j === i ? v : d)))}
                 />
               ))}
               <P muted>The comparison must start after the baseline ends. Dates include both ends; absent periods are not filled.</P>

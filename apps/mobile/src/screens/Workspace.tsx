@@ -6,6 +6,7 @@ import { Text, View } from "react-native";
 import { api } from "../api";
 import { useNav } from "../nav";
 import { color, font, space } from "../theme";
+import { DatePicker } from "../DatePicker";
 import { Button, Card, Chip, Disclosure, Empty, ErrorText, Field, ListItem, Loading, P, Screen, s, when, why } from "../ui";
 
 type Memory = {
@@ -146,8 +147,8 @@ export function AuditScreen() {
         <Field label="Search" value={search} onChangeText={setSearch} placeholder="Action, resource type or ID" maxLength={80} autoCapitalize="none" />
         <Field label="Action" value={action} onChangeText={setAction} placeholder="e.g. upload.created" maxLength={50} autoCapitalize="none" />
         <Field label="Resource type" value={resource} onChangeText={setResource} placeholder="e.g. upload" maxLength={30} autoCapitalize="none" />
-        <Field label="From (YYYY-MM-DD)" value={from} onChangeText={setFrom} maxLength={10} keyboardType="numbers-and-punctuation" />
-        <Field label="Through (YYYY-MM-DD)" value={through} onChangeText={setThrough} maxLength={10} keyboardType="numbers-and-punctuation" />
+        <DatePicker label="From" value={from} max={through || undefined} onChange={setFrom} />
+        <DatePicker label="Through" value={through} min={from || undefined} onChange={setThrough} />
         <Button label="Apply filters" onPress={() => load()} busy={busy} />
       </Disclosure>
       <ErrorText text={error} />
