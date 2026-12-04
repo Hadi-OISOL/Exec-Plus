@@ -1,5 +1,5 @@
 /* Use case: Signs password accounts in, including new accounts straight after registration.
-What it does: Runs the register-then-login sequence and operator-code password reset; the server sets its httpOnly cookie and the token stays in page memory only. */
+What it does: Runs the register-then-login sequence, emailed or operator-code password reset and email confirmation; the server sets its httpOnly cookie and the token stays in page memory only. */
 
 type Credentials = { email: string; password: string };
 export type AccessResult = { signedIn: true; token: string } | { error: string; registered: boolean };
@@ -14,6 +14,16 @@ export async function resetAccountPassword(fetcher: typeof fetch, api: string, b
   if (response.ok) return null;
   const result = await response.json().catch(() => ({}));
   return result.error?.message ?? "Password reset is unavailable. Please try again.";
+}
+
+export async function requestResetCode(fetcher: typeof fetch, api: string, email: string): Promise<string> {
+  const sent = await post(fetcher, `${api}/auth/reset-password/request`, { email });
+  return sent.result.message ?? sent.result.error?.message ?? "We could not send a code right now. Please try again.";
+}
+
+export async function confirmEmail(fetcher: typeof fetch, api: string, token: string): Promise<{ ok: boolean; message: string }> {
+  const confirmed = await post(fetcher, `${api}/auth/verify-email`, { token });
+  return { ok: confirmed.ok, message: confirmed.result.message ?? confirmed.result.error?.message ?? "We could not confirm your email. Please try again." };
 }
 
 export async function signInAccount(fetcher: typeof fetch, api: string, credentials: Credentials, registration?: { display_name: string; workspace_name: string }): Promise<AccessResult> {

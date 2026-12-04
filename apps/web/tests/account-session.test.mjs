@@ -8,7 +8,7 @@ import ts from "typescript";
 
 const source = await readFile(new URL("../src/app/workspace/account-session.ts", import.meta.url), "utf8");
 const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
-const { signInAccount } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
+const { signInAccount, requestResetCode, confirmEmail } = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString("base64")}`);
 
 function fake(responses) {
   const calls = [];
@@ -46,4 +46,11 @@ test("a rejected registration does not attempt sign-in", async () => {
 test("plain sign-in hands the token to page memory and reports server messages", async () => {
   assert.deepEqual(await signInAccount(fake([[200, { token: "t2" }]]).fetcher, "", { email: "e", password: "p" }), { signedIn: true, token: "t2" });
   assert.deepEqual(await signInAccount(fake([[429, {}]]).fetcher, "", { email: "e", password: "p" }), { error: "Account access is unavailable. Please try again.", registered: false });
+});
+
+test("reset codes and email confirmation post to the account endpoints and keep server wording", async () => {
+  const { calls, fetcher } = fake([[202, { message: "If an account uses this address, we've emailed it a one-time reset code." }], [400, { error: { message: "This verification link is incorrect, already used or expired." } }]]);
+  assert.match(await requestResetCode(fetcher, "http://api", "a@b.test"), /one-time reset code/);
+  assert.deepEqual(await confirmEmail(fetcher, "http://api", "tok"), { ok: false, message: "This verification link is incorrect, already used or expired." });
+  assert.deepEqual(calls.map(call => [call.url, call.body]), [["http://api/auth/reset-password/request", { email: "a@b.test" }], ["http://api/auth/verify-email", { token: "tok" }]]);
 });

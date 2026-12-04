@@ -191,6 +191,7 @@ export default function WorkspacePage() {
   const [nativeAccount, setNativeAccount] = useState(false);
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [onboarding, setOnboarding] = useState(false);
+  const [emailCheck, setEmailCheck] = useState<"" | "notice" | "required">("");
   const [savedSelection, setSavedSelection] = useState<{ root: string; id: string } | null>(null);
   const [chatSelection, setChatSelection] = useState<{ root: string; id: string } | null>(null);
   const chat = useRef<ChatHandle>(null);
@@ -599,10 +600,13 @@ export default function WorkspacePage() {
 
   async function loadSession(sessionRequest: ApiRequest) {
       const current = await sessionRequest<User>("/auth/me");
-      const [available, access, account, ownProfile] = await Promise.all([
+      const account = await sessionRequest<{ kind: string; email_verified?: boolean; email_verification?: "off" | "notice" | "required" }>("/auth/account");
+      const check = account.kind === "local_password" && account.email_verified === false && account.email_verification !== "off" ? account.email_verification ?? "" : "";
+      setEmailCheck(check);
+      if (check === "required") { setUser(current); return; }
+      const [available, access, ownProfile] = await Promise.all([
         sessionRequest<Workspace[]>("/workspaces"),
         sessionRequest<{ role: StaffRole }>("/admin/access"),
-        sessionRequest<{ kind: string }>("/auth/account"),
         sessionRequest<ProfileView>("/me/profile").catch(() => null),
       ]);
       setUser(current);
@@ -790,7 +794,14 @@ export default function WorkspacePage() {
     setToken(""); setUser(null); setWorkspace(null); setWorkspaces([]); setDatasets([]); setDataset("");
     setMembers([]); setStaffRole(null); setSavedSelection(null); setInvitations([]); setUploads([]);
     setFile(null); setMessage(""); setError(""); setNativeAccount(false); setSection("data");
-    setProfile(null); setOnboarding(false);
+    setProfile(null); setOnboarding(false); setEmailCheck("");
+  }
+
+  async function resendVerification() {
+    await run(async () => {
+      const sent = await request<{ message: string }>("/auth/verify-email/resend", { method: "POST" });
+      setMessage(sent.message);
+    });
   }
 
   async function createWorkspace(event: FormEvent<HTMLFormElement>) {
@@ -1090,6 +1101,19 @@ export default function WorkspacePage() {
       </p>
     </div>
   );
+  if (user && emailCheck === "required") return (
+    <main className="workspaceApp isSignedIn">
+      <section aria-labelledby="verify-email-title">
+        <h1 id="verify-email-title">Confirm your email to continue</h1>
+        <p>We emailed a confirmation link to {user.email}. Open it, then come back here. The link expires after 24 hours.</p>
+        <p role="status" aria-live="polite">{busy ? "Working…" : message}</p>
+        {error && <p role="alert">{error}</p>}
+        <button type="button" disabled={busy} onClick={() => void resendVerification()}>Send a new link</button>{" "}
+        <button type="button" disabled={busy} onClick={() => window.location.reload()}>I have confirmed it</button>{" "}
+        <button type="button" disabled={busy} onClick={() => void signOut()}>Sign out</button>
+      </section>
+    </main>
+  );
   if (user && onboarding && profile) return <OnboardingFlow key={user.id} request={request} initial={profile} onDone={(next) => { setProfile(next); setOnboarding(false); }} />;
   return (
     <ExportDownloadContext.Provider value={downloadExport}><main
@@ -1216,6 +1240,12 @@ export default function WorkspacePage() {
           >
             {busy ? "Working…" : message}
           </div>
+          {user && emailCheck === "notice" && (
+            <p className="notice" aria-label="Email confirmation">
+              Please confirm your email address using the link we sent to {user.email}.{" "}
+              <button type="button" disabled={busy} onClick={() => void resendVerification()}>Send a new link</button>
+            </p>
+          )}
           {importReload && user?.id === importReload.actor && workspace?.id === importReload.workspace && dataset === importReload.dataset && (
             <button type="button" disabled={busy} onClick={() => void reloadImportedData()}>Reload saved data</button>
           )}
