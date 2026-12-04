@@ -35,6 +35,7 @@ from execplus.domain.upload_sessions import (
     OPEN,
     PROCESSING,
     UploadSession,
+    require_reader_enabled,
     require_supported,
     safe_label,
     valid_sha256,
@@ -124,6 +125,7 @@ class UploadSessionService:
     ) -> dict[str, Any]:
         name = validate_filename(filename)
         require_supported(name, content_type)
+        require_reader_enabled(name, self.workspaces.exotic_readers_enabled)
         if purpose != "upload":
             raise IngestionError("invalid_purpose", "Only file uploads use upload sessions.", 422)
         if size_bytes > self.workspaces.max_upload_bytes:

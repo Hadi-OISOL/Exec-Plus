@@ -11,9 +11,10 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from execplus.application.services.forecasts import ForecastService
+from execplus.presentation.dependencies import feature
 from execplus.presentation.routes.workspaces import Actor
 
-router = APIRouter(tags=["forecasts"])
+router = APIRouter(tags=["forecasts"], dependencies=[Depends(feature("forecasting"))])
 ROOT = "/workspaces/{workspace_id}/datasets/{dataset_id}"
 SOURCE = ROOT + "/uploads/{upload_id}/forecasts"
 RUNS = ROOT + "/forecasts"

@@ -9,7 +9,7 @@ import json
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import asdict
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from typing import cast
 from uuid import UUID, uuid4
 
@@ -31,6 +31,7 @@ from execplus.application.services.thread_export_documents import (
     extended_sections,
     thread_charts,
 )
+from execplus.domain.exports import exact_text
 from execplus.domain.ingestion import AuditEvent, IngestionError, User
 from execplus.domain.models import CalculationLineage, QueryResult, Scalar, VerifiedMetricAnswer
 from execplus.domain.pdf_exports import (
@@ -47,11 +48,7 @@ UnitOfWork = Callable[[], AbstractContextManager[WorkspaceRepository]]
 
 
 def _cell(value: Scalar) -> str:
-    if value is None:
-        return "Missing (null)"
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    return value.isoformat() if isinstance(value, date | datetime) else str(value)
+    return "Missing (null)" if value is None else exact_text(value)
 
 
 class PdfExportService:

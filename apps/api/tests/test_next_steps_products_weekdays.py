@@ -152,10 +152,15 @@ def test_weekday_and_weekend_groups_compile_to_bound_iso_day_sql():
     assert weekday.sql.startswith('SELECT STRFTIME("order_date", ?) AS "order_date"')
     assert weekday.params == ("%u %A",)
     weekend = _plan(RESTAURANT_VIEW, group_by=("order_date",), period="weekend")
-    assert 'CASE WHEN ISODOW("order_date") >= ? THEN ? ELSE ? END' in weekend.sql
-    assert weekend.params == (6, "weekend", "weekday")
+    assert (
+        'CASE WHEN ISODOW("order_date") >= ? THEN ? WHEN ISODOW("order_date") < ? THEN ? END'
+        in weekend.sql
+    )
+    assert weekend.params == (6, "weekend", 6, "weekday")
     for plan in (weekday, weekend):
         validated_query(plan.sql, {"dataset"}, len(plan.params))
+    historical = weekend.sql.replace('WHEN ISODOW("order_date") < ? THEN ? END', "ELSE ? END")
+    validated_query(historical, {"dataset"}, 3)
     month = _plan(RESTAURANT_VIEW, group_by=("order_date",), period="month")
     assert month.sql == (
         'SELECT CAST(DATE_TRUNC(?, "order_date") AS DATE) AS "order_date", '
@@ -170,6 +175,12 @@ def test_weekday_and_weekend_groups_compile_to_bound_iso_day_sql():
         'SELECT CASE WHEN ISODOW("d") >= 6 THEN ? ELSE ? END AS "d", SUM("x") AS v '
         'FROM "dataset" GROUP BY ALL LIMIT 5',
         'SELECT CASE WHEN "x" >= ? THEN ? ELSE ? END AS "d", SUM("x") AS v '
+        'FROM "dataset" GROUP BY ALL LIMIT 5',
+        'SELECT CASE WHEN ISODOW("d") >= ? THEN ? WHEN ISODOW("d") < ? THEN ? ELSE ? END AS "d", '
+        'SUM("x") AS v FROM "dataset" GROUP BY ALL LIMIT 5',
+        'SELECT CASE WHEN ISODOW("d") < ? THEN ? WHEN ISODOW("d") >= ? THEN ? END AS "d", '
+        'SUM("x") AS v FROM "dataset" GROUP BY ALL LIMIT 5',
+        'SELECT CASE WHEN ISODOW("d") >= ? THEN ? END AS "d", SUM("x") AS v '
         'FROM "dataset" GROUP BY ALL LIMIT 5',
         'SELECT ISODOW("d") AS "d", SUM("x") AS v FROM "dataset" GROUP BY ALL LIMIT 5',
         'SELECT "a" * "b" AS v FROM "dataset" LIMIT 5',

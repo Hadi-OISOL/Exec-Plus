@@ -149,6 +149,13 @@ class StructuredFileParser:
         if extension == ".csv":
             if prefix.startswith((b"PK", b"\xd0\xcf\x11\xe0", b"MZ", b"%PDF")):
                 raise IngestionError("content_mismatch", "The file content is not CSV text.", 422)
+            if prefix.startswith((b"\xff\xfe", b"\xfe\xff")):
+                raise IngestionError(
+                    "unsupported_encoding",
+                    "This CSV is saved as UTF-16 (Unicode text). Save it as CSV UTF-8 "
+                    "and upload it again.",
+                    422,
+                )
             preview = content.read(4096).lstrip().lower()
             content.seek(0)
             if preview.startswith((b"<html", b"<!doctype", b"<?xml", b"<script")):

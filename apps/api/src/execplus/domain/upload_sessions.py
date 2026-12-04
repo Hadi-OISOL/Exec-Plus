@@ -83,6 +83,26 @@ def require_supported(filename: str, content_type: str) -> None:
     )
 
 
+EXOTIC_FORMATS = frozenset({"sav", "dta", "sas7bdat", "xpt", "xml", "sqlite"})
+EXOTIC_EXTENSIONS = frozenset(
+    {".sav", ".zsav", ".dta", ".sas7bdat", ".xpt", ".xml", ".sqlite", ".sqlite3", ".db"}
+)
+
+
+def require_reader_enabled(name_or_format: str, enabled: bool) -> None:
+    """Refuses new SPSS, Stata, SAS, XML and SQLite intake when the operator switched it off."""
+    value = name_or_format.strip().lower()
+    suffixes = {"." + part for part in value.split(".")[1:]}
+    if enabled or (value not in EXOTIC_FORMATS and not suffixes & EXOTIC_EXTENSIONS):
+        return
+    raise IngestionError(
+        "format_disabled",
+        "SPSS, Stata, SAS, XML and SQLite files are switched off on this server. "
+        "Save the data as CSV or Excel and upload it again.",
+        415,
+    )
+
+
 def safe_label(value: str, limit: int, fallback: str) -> str:
     text = unicodedata.normalize("NFKC", value)
     text = "".join(

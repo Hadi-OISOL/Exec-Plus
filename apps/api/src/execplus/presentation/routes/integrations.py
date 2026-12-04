@@ -16,6 +16,7 @@ from execplus.application.services.forecasts import read_complete
 from execplus.bootstrap import Runtime
 from execplus.domain.ingestion import IngestionError, User
 from execplus.domain.integration_access import IntegrationKey
+from execplus.presentation.dependencies import feature
 from execplus.presentation.routes.analytics import (
     MetricQueryInput,
     RowsInput,
@@ -211,7 +212,10 @@ async def study(
     )
 
 
-@router.get(READ + "/datasets/{dataset_id}/forecasts/{forecast_id}", dependencies=KEY_AUTH)
+@router.get(
+    READ + "/datasets/{dataset_id}/forecasts/{forecast_id}",
+    dependencies=[*KEY_AUTH, Depends(feature("forecasting"))],
+)
 async def forecast(
     workspace_id: UUID,
     dataset_id: UUID,

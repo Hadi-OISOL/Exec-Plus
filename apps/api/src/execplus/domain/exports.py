@@ -12,6 +12,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+from execplus.domain.answer_presentation import decimal_text
 from execplus.domain.ingestion import IngestionError
 from execplus.domain.models import Scalar
 from execplus.domain.pdf_exports import PdfDocument, validate_report_time
@@ -66,6 +67,8 @@ def exact_text(value: Scalar) -> str:
         return ""
     if isinstance(value, bool):
         return "true" if value else "false"
+    if isinstance(value, Decimal):
+        return decimal_text(value)
     return value.isoformat() if isinstance(value, date | datetime) else str(value)
 
 

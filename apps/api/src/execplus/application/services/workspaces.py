@@ -71,7 +71,7 @@ from execplus.domain.sampling import label as sample_label
 from execplus.domain.sampling import sample_positions
 from execplus.domain.sampling import spec as sample_spec
 from execplus.domain.semantics import dataset_view
-from execplus.domain.upload_sessions import require_quota
+from execplus.domain.upload_sessions import require_quota, require_reader_enabled
 
 UnitOfWork = Callable[[], AbstractContextManager[WorkspaceRepository]]
 logger = logging.getLogger(__name__)
@@ -109,7 +109,9 @@ class WorkspaceService:
         columnar: ColumnarStore | None = None,
         converter: ColumnarConverter | None = None,
         workdir: str | None = None,
+        exotic_readers_enabled: bool = True,
     ) -> None:
+        self.exotic_readers_enabled = exotic_readers_enabled
         self.columnar = columnar
         self.converter = converter
         self.workdir = workdir
@@ -576,6 +578,7 @@ class WorkspaceService:
         _quota_session: UUID | None,
         table: str | None = None,
     ) -> Upload:
+        require_reader_enabled(filename, self.exotic_readers_enabled)
         with self.uow() as repo:
             repo.workspace(workspace_id, lock=True)
             membership = self._authorize(repo, actor, workspace_id)
