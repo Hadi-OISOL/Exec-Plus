@@ -1,35 +1,43 @@
 /* Use case: Greets a new person with a short, skippable questionnaire before the workspace opens.
-What it does: Asks one question per screen on a paper card over the green field, slides each screen in, keeps drafts across Back/Skip, saves answers once on
+What it does: Asks one question per screen on a white card over the ultramarine field, slides each screen in, lets every question be skipped, keeps a draft in this browser so a reload resumes where the person stopped, saves answers once on
 finish or "Skip for now", and hands the saved profile back to the workspace. */
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { ApiRequest } from "../profile-panel";
-import { hasAnswer, profilePayload, progressLabel, toggleChoice } from "./onboarding-values";
+import { draftKey, profilePayload, progressLabel, readDraft, toggleChoice } from "./onboarding-values";
 import type { Answer, ProfileView, Question } from "./onboarding-values";
-import "../../site/site-tokens.css";
+import { BrandMark } from "../../site/chrome";
 import styles from "./onboarding-flow.module.css";
 
 const check = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 export function OnboardingFlow({ request, initial, onDone }: { request: ApiRequest; initial: ProfileView; onDone: (profile: ProfileView) => void }) {
   const questions = initial.questionnaire;
+  const storageKey = draftKey(initial.user_id);
+  const [draft] = useState(() => { try { return readDraft(window.localStorage.getItem(storageKey), initial.version, questions); } catch { return null; } });
   const [version, setVersion] = useState(initial.version);
-  const [step, setStep] = useState(-1);
-  const [name, setName] = useState(initial.preferred_name);
-  const [answers, setAnswers] = useState<Record<string, Answer>>(initial.answers);
+  const [step, setStep] = useState(draft?.step ?? -1);
+  const [name, setName] = useState(draft?.name ?? initial.preferred_name);
+  const [answers, setAnswers] = useState<Record<string, Answer>>(draft?.answers ?? initial.answers);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<ProfileView | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const question: Question | undefined = questions[step];
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [step]);
+  useEffect(() => {
+    if (step >= questions.length) return;
+    try { window.localStorage.setItem(storageKey, JSON.stringify({ version: initial.version, step, name, answers })); } catch {}
+  }, [storageKey, initial.version, step, name, answers, questions.length]);
+  const forget = () => { try { window.localStorage.removeItem(storageKey); } catch {} };
 
   async function save(status: "completed" | "skipped") {
     if (busy) return;
     setBusy(true); setError("");
     try {
       const profile = await request<ProfileView>("/me/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profilePayload(version, name, answers, status)) });
+      forget();
       if (status === "skipped") onDone(profile);
       else { setSaved(profile); setStep(questions.length); }
     } catch (cause) {
@@ -43,12 +51,17 @@ export function OnboardingFlow({ request, initial, onDone }: { request: ApiReque
     if (step + 1 < questions.length) setStep(step + 1);
     else void save("completed");
   }
+  function skipQuestion() {
+    if (!question) return;
+    if (question.id === "preferred_name") setName(""); else setAnswers(current => ({ ...current, [question.id]: question.kind === "multi" ? [] : "" }));
+    next();
+  }
   function submit(event: FormEvent) { event.preventDefault(); if (!busy) next(); }
   const setAnswer = (id: string, value: Answer) => setAnswers(current => ({ ...current, [id]: value }));
 
   return <main className={styles.screen} aria-label="Getting to know you">
     <form className={styles.card} onSubmit={submit}>
-      <div className={styles.brand}><span aria-hidden="true">O</span><span>Osalytix</span></div>
+      <div className={styles.brand}><BrandMark /><span>Osalytix</span></div>
       <div key={step} className={styles.slide}>
       {step === -1 && <>
         <h1 ref={heading} tabIndex={-1}>Hi! To give you better answers, let&apos;s get to know you.</h1>
@@ -81,7 +94,7 @@ export function OnboardingFlow({ request, initial, onDone }: { request: ApiReque
         <div className={styles.actions}>
           <button type="button" disabled={busy} onClick={() => setStep(step - 1)}>Back</button>
           <button type="button" className={styles.quiet} disabled={busy} onClick={() => void save("skipped")}>Skip for now</button>
-          {!(question.id === "preferred_name" ? name.trim() : hasAnswer(answers[question.id])) && step + 1 < questions.length && <button type="button" className={styles.quiet} disabled={busy} onClick={next}>Skip this question</button>}
+          <button type="button" className={styles.quiet} disabled={busy} onClick={skipQuestion}>Skip this question</button>
           <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Saving…" : step + 1 < questions.length ? "Continue" : "Finish"}</button>
         </div>
       </>}

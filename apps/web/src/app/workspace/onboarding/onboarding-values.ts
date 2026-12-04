@@ -39,3 +39,26 @@ export function profilePayload(version: number, name: string, answers: Record<st
 export function progressLabel(index: number, total: number): string {
   return `${index + 1} of ${total}`;
 }
+
+export type Draft = { version: number; step: number; name: string; answers: Record<string, Answer> };
+
+export function draftKey(userId: string): string {
+  return `execplus.onboarding.${userId}`;
+}
+
+export function readDraft(raw: string | null, version: number, questions: Pick<Question, "id">[]): Draft | null {
+  try {
+    const value = JSON.parse(raw ?? "null") as Partial<Draft> | null;
+    if (!value || value.version !== version || typeof value.name !== "string" || !Number.isInteger(value.step)) return null;
+    const ids = new Set(questions.map(question => question.id));
+    const answers: Record<string, Answer> = {};
+    for (const [id, answer] of Object.entries(value.answers ?? {})) {
+      if (!ids.has(id)) continue;
+      if (typeof answer === "string") answers[id] = answer.slice(0, 120);
+      else if (Array.isArray(answer) && answer.every(item => typeof item === "string")) answers[id] = answer;
+    }
+    return { version, step: Math.max(-1, Math.min(Number(value.step), questions.length - 1)), name: value.name.slice(0, 120), answers };
+  } catch {
+    return null;
+  }
+}
