@@ -119,7 +119,7 @@ function Root({ themeKey }: { themeKey: Scheme }) {
 
   if (session === undefined)
     return (
-      <View style={{ flex: 1, backgroundColor: color.paper, justifyContent: "center" }}>
+      <View style={{ flex: 1, backgroundColor: color.bg, justifyContent: "center" }}>
         <Loading label="Opening Osalytix…" />
       </View>
     );
@@ -128,7 +128,7 @@ function Root({ themeKey }: { themeKey: Scheme }) {
     return (
       <View key={themeKey} style={{ flex: 1 }}>
         {bootError ? (
-          <Text accessibilityRole="alert" style={{ backgroundColor: color.card, color: color.danger, fontWeight: "600", padding: 12, paddingTop: 48 }}>{bootError}</Text>
+          <Text accessibilityRole="alert" style={{ backgroundColor: color.surface, color: color.danger, fontWeight: "600", padding: 12, paddingTop: 48 }}>{bootError}</Text>
         ) : null}
         <AuthScreen onSignedIn={start} />
       </View>

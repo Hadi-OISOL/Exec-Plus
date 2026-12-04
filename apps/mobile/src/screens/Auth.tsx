@@ -111,19 +111,19 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
         />
         <ErrorText text={error} />
         <Button label={mode === "login" ? "Sign in" : "Create account"} onPress={submit} busy={busy} />
-        <Text style={{ textAlign: "center", color: color.muted }}>or</Text>
+        <Text style={{ textAlign: "center", color: color.textMuted }}>or</Text>
         <Pressable
           onPress={busy ? undefined : google}
           accessibilityRole="button"
           accessibilityLabel="Continue with Google"
-          style={({ pressed }) => [s.button, s.secondary, { flexDirection: "row", gap: space(3), borderColor: color.line, backgroundColor: color.card }, (pressed || busy) && { opacity: 0.7 }]}
+          style={({ pressed }) => [s.button, s.secondary, { flexDirection: "row", gap: space(3), borderColor: color.border, backgroundColor: color.surface }, (pressed || busy) && { opacity: 0.7 }]}
         >
           <GoogleMark />
-          <Text style={[s.buttonText, { color: color.ink }]}>Continue with Google</Text>
+          <Text style={[s.buttonText, { color: color.text }]}>Continue with Google</Text>
         </Pressable>
         {mode === "login" && (
           <Pressable onPress={() => WebBrowser.openBrowserAsync(`${SITE}/reset`)} accessibilityRole="link">
-            <Text style={{ color: color.saffronInk, fontWeight: "600", textAlign: "center" }}>Forgot your password?</Text>
+            <Text style={{ color: color.primaryText, fontWeight: "600", textAlign: "center" }}>Forgot your password?</Text>
           </Pressable>
         )}
         <Receipt title="What you get" stamp="EXACT">

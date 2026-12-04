@@ -62,16 +62,16 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
   else if (!files.length || !source)
     content = (
       <ScrollView contentContainerStyle={{ padding: space(6), gap: space(4), paddingTop: space(12) }}>
-        <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.saffronInk }}>STEP 1 OF 3</Text>
-        <Text style={{ fontFamily: font.serif, fontSize: 32, lineHeight: 38, color: color.ink }} accessibilityRole="header">
+        <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.primaryText }}>STEP 1 OF 3</Text>
+        <Text style={{ fontFamily: font.serif, fontSize: 32, lineHeight: 38, color: color.text }} accessibilityRole="header">
           Every answer starts with one file.
         </Text>
         <P muted>Upload a spreadsheet or try a fictional sample. Osalytix reads it, asks a few short questions, then answers in plain words with the exact figures.</P>
         <View style={{ flexDirection: "row", gap: space(2), marginVertical: space(2) }}>
           {["Upload", "Answer a few questions", "Ask anything"].map((step, i) => (
-            <View key={step} style={{ flex: 1, borderTopWidth: 3, borderTopColor: i === 0 ? color.saffron : color.line, paddingTop: space(2) }}>
-              <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted }}>0{i + 1}</Text>
-              <Text style={{ color: color.ink, fontSize: 13, fontWeight: "600" }}>{step}</Text>
+            <View key={step} style={{ flex: 1, borderTopWidth: 3, borderTopColor: i === 0 ? color.primary : color.border, paddingTop: space(2) }}>
+              <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>0{i + 1}</Text>
+              <Text style={{ color: color.text, fontSize: 13, fontWeight: "600" }}>{step}</Text>
             </View>
           ))}
         </View>
@@ -122,24 +122,24 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
           })}
         >
           <View style={{ alignItems: "center", flexShrink: 1 }}>
-            <Text style={{ color: color.mint, fontFamily: font.mono, fontSize: 9, letterSpacing: 1.4 }}>{source ? "FILE" : "OSALYTIX"}</Text>
+            <Text style={{ color: color.onFieldMuted, fontFamily: font.mono, fontSize: 9, letterSpacing: 1.4 }}>{source ? "FILE" : "OSALYTIX"}</Text>
             <Text style={{ color: color.onField, fontFamily: font.serif, fontSize: 17 }} numberOfLines={1}>
               {source?.datasetName ?? "No file yet"}
             </Text>
           </View>
-          <Text style={{ color: color.saffron, fontSize: 14 }}>▾</Text>
+          <Text style={{ color: color.signal, fontSize: 14 }}>▾</Text>
         </Pressable>
         <IconButton label="New chat" glyph="✎" onPress={() => open({ mode: "chat" })} />
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: color.paper, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden" }}
+        style={{ flex: 1, backgroundColor: color.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden" }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {content}
       </KeyboardAvoidingView>
 
-      <View style={{ flexDirection: "row", backgroundColor: color.card, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: insets.bottom }}>
+      <View style={{ flexDirection: "row", backgroundColor: color.surface, borderTopWidth: 1, borderTopColor: color.border, paddingBottom: insets.bottom }}>
         {(
           [
             ["chat", "Chat", "❝"],
@@ -155,9 +155,9 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
               accessibilityState={{ selected: active }}
               style={{ flex: 1, alignItems: "center", paddingVertical: space(2.5) }}
             >
-              <Text style={{ fontSize: 20, color: active ? color.saffronInk : color.muted }}>{glyph}</Text>
-              <Text style={{ fontSize: 13, fontWeight: active ? "800" : "600", color: active ? color.accent : color.muted }}>{label}</Text>
-              {active && <View style={{ height: 3, width: 28, backgroundColor: color.saffron, borderRadius: 2, marginTop: 3 }} />}
+              <Text style={{ fontSize: 20, color: active ? color.primaryText : color.textMuted }}>{glyph}</Text>
+              <Text style={{ fontSize: 13, fontWeight: active ? "800" : "600", color: active ? color.primaryText : color.textMuted }}>{label}</Text>
+              {active && <View style={{ height: 3, width: 28, backgroundColor: color.signal, borderRadius: 2, marginTop: 3 }} />}
             </Pressable>
           );
         })}
@@ -166,10 +166,10 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
       <Drawer open={drawer} onClose={() => setDrawer(false)}>
         <View style={{ paddingHorizontal: space(5), paddingTop: insets.top + space(4), paddingBottom: space(3) }}>
           <Text style={{ color: color.onField, fontSize: 20, fontWeight: "700" }}>
-            <Text style={{ color: color.saffron, fontFamily: font.serif, fontSize: 24 }}>O</Text> Osalytix
+            <Text style={{ color: color.signal, fontFamily: font.serif, fontSize: 24 }}>O</Text> Osalytix
           </Text>
           {me ? (
-            <Text style={{ color: color.mint, marginTop: space(1) }} numberOfLines={1}>
+            <Text style={{ color: color.onFieldMuted, marginTop: space(1) }} numberOfLines={1}>
               {me.display_name} · {me.email}
             </Text>
           ) : null}
@@ -244,12 +244,12 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
 
       <Modal visible={picker} transparent animationType="slide" onRequestClose={() => setPicker(false)}>
         <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={() => setPicker(false)} accessibilityLabel="Close" />
-        <View style={{ backgroundColor: color.paper, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space(5), paddingBottom: insets.bottom + space(5), maxHeight: "70%" }}>
-          <Text style={{ fontFamily: font.serif, fontSize: 22, color: color.ink, marginBottom: space(3) }}>Choose a file</Text>
+        <View style={{ backgroundColor: color.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space(5), paddingBottom: insets.bottom + space(5), maxHeight: "70%" }}>
+          <Text style={{ fontFamily: font.serif, fontSize: 22, color: color.text, marginBottom: space(3) }}>Choose a file</Text>
           <ScrollView>
             {(files ?? []).map((f) => (
-              <Pressable key={f.upload.id} onPress={() => open({ source: f })} accessibilityRole="button" style={{ paddingVertical: space(3), borderBottomWidth: 1, borderBottomColor: color.line }}>
-                <Text style={{ fontSize: 16, fontWeight: f.upload.id === source?.upload.id ? "800" : "600", color: color.ink }} numberOfLines={1}>
+              <Pressable key={f.upload.id} onPress={() => open({ source: f })} accessibilityRole="button" style={{ paddingVertical: space(3), borderBottomWidth: 1, borderBottomColor: color.border }}>
+                <Text style={{ fontSize: 16, fontWeight: f.upload.id === source?.upload.id ? "800" : "600", color: color.text }} numberOfLines={1}>
                   {f.upload.id === source?.upload.id ? "✓ " : ""}
                   {f.datasetName}
                 </Text>
@@ -306,14 +306,14 @@ function Drawer({ open, onClose, children }: { open: boolean; onClose: () => voi
 
 function Section({ title }: { title: string }) {
   return (
-    <Text style={{ color: color.mint, fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginTop: space(5), marginBottom: space(1), marginLeft: space(2) }}>
+    <Text style={{ color: color.onFieldMuted, fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginTop: space(5), marginBottom: space(1), marginLeft: space(2) }}>
       {title.toUpperCase()}
     </Text>
   );
 }
 
 function DrawerText({ children }: { children: ReactNode }) {
-  return <Text style={{ color: color.mint, marginLeft: space(2), opacity: 0.8 }}>{children}</Text>;
+  return <Text style={{ color: color.onFieldMuted, marginLeft: space(2), opacity: 0.8 }}>{children}</Text>;
 }
 
 function DrawerItem({ label, hint, active, glyph, onPress }: { label: string; hint?: string; active?: boolean; glyph?: string; onPress: () => void }) {
@@ -329,16 +329,16 @@ function DrawerItem({ label, hint, active, glyph, onPress }: { label: string; hi
         paddingHorizontal: space(3),
         borderRadius: 12,
         borderLeftWidth: 3,
-        borderLeftColor: active ? color.saffron : "transparent",
+        borderLeftColor: active ? color.signal : "transparent",
         backgroundColor: active ? color.fieldSoft : pressed ? color.glow : "transparent",
       })}
     >
       <Text style={{ color: color.onField, fontSize: 15, fontWeight: active ? "700" : "500" }} numberOfLines={1}>
-        {glyph ? <Text style={{ color: color.saffron }}>{glyph}  </Text> : null}
+        {glyph ? <Text style={{ color: color.signal }}>{glyph}  </Text> : null}
         {label}
       </Text>
       {hint ? (
-        <Text style={{ color: color.mint, fontSize: 12, opacity: 0.9 }} numberOfLines={1}>
+        <Text style={{ color: color.onFieldMuted, fontSize: 12, opacity: 0.9 }} numberOfLines={1}>
           {hint}
         </Text>
       ) : null}

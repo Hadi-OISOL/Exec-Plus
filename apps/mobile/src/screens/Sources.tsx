@@ -485,7 +485,7 @@ function DatabaseSources({
   }
 
   const record = (r: ImportRecord) => (
-    <View key={r.id} style={{ gap: space(1), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.line }}>
+    <View key={r.id} style={{ gap: space(1), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.border }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space(2) }}>
         <Text style={[s.listTitle, { flex: 1 }]}>
           {r.selection.table.schema}.{r.selection.table.table}

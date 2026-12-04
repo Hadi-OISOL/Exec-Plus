@@ -91,7 +91,7 @@ export function AnswerBody({ value, title }: { value: SavedAnswer; title: string
       {value.trend ? <AnswerBody value={value.trend} title={`${value.trend.dimension ?? "Observed"} trend`} /> : null}
       {value.breakdown ? <AnswerBody value={value.breakdown} title={`${value.breakdown.dimension ?? "Category"} breakdown`} /> : null}
       {value.citations?.map((c, i) => (
-        <View key={c.chunk_id ?? i} style={{ borderLeftWidth: 3, borderLeftColor: color.saffron, paddingLeft: space(3) }}>
+        <View key={c.chunk_id ?? i} style={{ borderLeftWidth: 3, borderLeftColor: color.primary, paddingLeft: space(3) }}>
           <Text style={s.label}>{c.name}</Text>
           <P muted>{c.text}</P>
         </View>

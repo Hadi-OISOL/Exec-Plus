@@ -83,7 +83,7 @@ function RawTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space(2) }}>
       <View>
-        <View style={[s.tr, { borderBottomColor: color.ink, borderBottomWidth: 1.5 }]}>
+        <View style={[s.tr, { borderBottomColor: color.text, borderBottomWidth: 1.5 }]}>
           {headers.map((h, j) => (
             <Text key={`${h}-${j}`} style={[s.td, s.th]} numberOfLines={2}>
               {h}
@@ -91,9 +91,9 @@ function RawTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
           ))}
         </View>
         {rows.map((row, i) => (
-          <View key={i} style={[s.tr, i % 2 === 1 && { backgroundColor: color.zebra }]}>
+          <View key={i} style={[s.tr, i % 2 === 1 && { backgroundColor: color.surfaceSunken }]}>
             {row.map((cell, j) => (
-              <Text key={j} style={[s.td, !cell && { color: color.muted }]} numberOfLines={2} selectable>
+              <Text key={j} style={[s.td, !cell && { color: color.textMuted }]} numberOfLines={2} selectable>
                 {cell || "(missing)"}
               </Text>
             ))}
@@ -214,11 +214,11 @@ export function PrepareScreen({ source }: { source: Source }) {
       ) : (
         <>
           <Card tone="field">
-            <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.4, color: color.mint }}>YOUR ACTIVE DATA</Text>
+            <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.4, color: color.onFieldMuted }}>YOUR ACTIVE DATA</Text>
             <Text style={{ fontFamily: font.serif, fontSize: 24, color: color.onField, marginTop: space(1) }}>
               {active.profile.row_count} rows · {active.profile.column_count} columns
             </Text>
-            <Text style={{ color: color.mint, lineHeight: 20, marginTop: space(1) }}>
+            <Text style={{ color: color.onFieldMuted, lineHeight: 20, marginTop: space(1) }}>
               You are viewing the active version. Your original upload is always kept.
             </Text>
           </Card>
@@ -237,7 +237,7 @@ export function PrepareScreen({ source }: { source: Source }) {
             </View>
             {flagged.map((check) => (
               <Text key={check.code} style={[s.muted, { marginTop: space(2) }]}>
-                <Text style={{ fontWeight: "700", color: color.ink }}>{checkName(check.code)}: </Text>
+                <Text style={{ fontWeight: "700", color: color.text }}>{checkName(check.code)}: </Text>
                 {check.explanation}
               </Text>
             ))}
@@ -250,8 +250,8 @@ export function PrepareScreen({ source }: { source: Source }) {
           <Disclosure title={`Explore columns (${active.profile.column_count})`}>
             <P muted>Types and tags are suggestions from column names and values. Review identifier columns before analysis.</P>
             {active.profile.columns.map((c) => (
-              <View key={c.name} style={{ paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.line }}>
-                <Text style={{ fontFamily: font.mono, fontWeight: "700", color: color.ink }}>{c.name}</Text>
+              <View key={c.name} style={{ paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.border }}>
+                <Text style={{ fontFamily: font.mono, fontWeight: "700", color: color.text }}>{c.name}</Text>
                 <Text style={s.muted}>
                   {c.type} · {c.role}
                   {c.semantic_tags.length ? ` · ${c.semantic_tags.join(", ")}` : ""}
@@ -335,7 +335,7 @@ export function PrepareScreen({ source }: { source: Source }) {
                 hint={`${revision.profile.row_count} rows · ${when(revision.created_at)}`}
                 right={
                   isActive ? (
-                    <Text style={[s.meta, { color: color.accent, fontWeight: "800" }]}>ACTIVE</Text>
+                    <Text style={[s.meta, { color: color.primaryText, fontWeight: "800" }]}>ACTIVE</Text>
                   ) : (
                     <Button
                       kind="ghost"
@@ -361,7 +361,7 @@ export function PrepareScreen({ source }: { source: Source }) {
             <Text style={s.meta} selectable>
               OUTPUT SHA-256 {active.output_checksum}
             </Text>
-            <Text style={[s.meta, { color: color.ink }]} selectable>
+            <Text style={[s.meta, { color: color.text }]} selectable>
               {JSON.stringify(active.recipe, null, 2)}
             </Text>
           </Disclosure>

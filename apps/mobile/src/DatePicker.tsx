@@ -55,22 +55,22 @@ export function DatePicker({
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value || "no date chosen"}`}
         accessibilityHint="Opens a calendar"
-        style={({ pressed }) => [s.input, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, pressed && { backgroundColor: color.pressed }]}
+        style={({ pressed }) => [s.input, { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, pressed && { backgroundColor: color.surfaceHover }]}
       >
-        <Text style={{ fontFamily: font.mono, fontSize: 16, color: value ? color.ink : color.muted }}>{value || "Choose a date"}</Text>
-        <Text style={{ color: color.saffronInk, fontSize: 16 }}>▦</Text>
+        <Text style={{ fontFamily: font.mono, fontSize: 16, color: value ? color.text : color.textMuted }}>{value || "Choose a date"}</Text>
+        <Text style={{ color: color.primaryText, fontSize: 16 }}>▦</Text>
       </Pressable>
       {help ? <Text style={[s.muted, { fontSize: 12, marginTop: space(1) }]}>{help}</Text> : null}
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={() => setOpen(false)} accessibilityLabel="Close calendar" />
-        <View style={{ backgroundColor: color.paper, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space(5), paddingBottom: insets.bottom + space(5), gap: space(3) }}>
-          <Text style={{ fontFamily: font.serif, fontSize: 20, color: color.ink }} accessibilityRole="header">
+        <View style={{ backgroundColor: color.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space(5), paddingBottom: insets.bottom + space(5), gap: space(3) }}>
+          <Text style={{ fontFamily: font.serif, fontSize: 20, color: color.text }} accessibilityRole="header">
             {label}
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Step glyph="«" label="Previous year" onPress={() => step(-12)} />
             <Step glyph="‹" label="Previous month" onPress={() => step(-1)} />
-            <Text style={{ flex: 1, textAlign: "center", fontFamily: font.serif, fontSize: 18, color: color.ink }} accessibilityLiveRegion="polite">
+            <Text style={{ flex: 1, textAlign: "center", fontFamily: font.serif, fontSize: 18, color: color.text }} accessibilityLiveRegion="polite">
               {MONTHS[shown.month - 1]} {shown.year}
             </Text>
             <Step glyph="›" label="Next month" onPress={() => step(1)} />
@@ -78,7 +78,7 @@ export function DatePicker({
           </View>
           <View style={{ flexDirection: "row" }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             {WEEKDAYS.map((d) => (
-              <Text key={d} style={{ width: `${100 / 7}%`, textAlign: "center", fontFamily: font.mono, fontSize: 11, color: color.muted }}>
+              <Text key={d} style={{ width: `${100 / 7}%`, textAlign: "center", fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>
                 {d.slice(0, 2).toUpperCase()}
               </Text>
             ))}
@@ -113,10 +113,10 @@ export function DatePicker({
                       justifyContent: "center",
                       backgroundColor: chosen ? color.field : "transparent",
                       borderWidth: isToday && !chosen ? 1.5 : 0,
-                      borderColor: color.saffronInk,
+                      borderColor: color.primaryText,
                     }}
                   >
-                    <Text style={{ fontSize: 15, color: chosen ? color.onField : off ? color.line : color.ink, fontWeight: chosen || isToday ? "700" : "400" }}>{day}</Text>
+                    <Text style={{ fontSize: 15, color: chosen ? color.onField : off ? color.border : color.text, fontWeight: chosen || isToday ? "700" : "400" }}>{day}</Text>
                   </View>
                 </Pressable>
               );
@@ -155,9 +155,9 @@ function Step({ glyph, label, onPress }: { glyph: string; label: string; onPress
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? color.pressed : "transparent" })}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? color.surfaceHover : "transparent" })}
     >
-      <Text style={{ fontSize: 22, color: color.saffronInk }}>{glyph}</Text>
+      <Text style={{ fontSize: 22, color: color.primaryText }}>{glyph}</Text>
     </Pressable>
   );
 }

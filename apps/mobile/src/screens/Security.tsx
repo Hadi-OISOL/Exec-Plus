@@ -79,7 +79,7 @@ export function SecurityScreen() {
       ) : (
         <>
           <Receipt title="Your account ID" stamp={account.kind === "external_google" ? "Google" : account.kind === "operator" ? "Operator" : "Password"}>
-            <Text selectable style={{ fontFamily: font.mono, fontSize: 14, color: color.ink }}>
+            <Text selectable style={{ fontFamily: font.mono, fontSize: 14, color: color.text }}>
               {account.user_id}
             </Text>
             <P muted>Share this ID with your workspace manager when they check an invitation. An email address alone does not prove account ownership.</P>

@@ -123,7 +123,7 @@ export function IntegrationsScreen() {
       {secret ? (
         <Receipt title={secret.label} stamp="Shown once" stampTone="danger">
           <P muted>Save this now. It is only shown here, and disappears when you leave or dismiss it. Keep it out of URLs and public source code.</P>
-          <Text selectable style={{ fontFamily: font.mono, fontSize: 12, color: color.ink, backgroundColor: color.paper, padding: space(3), borderRadius: 8 }}>
+          <Text selectable style={{ fontFamily: font.mono, fontSize: 12, color: color.text, backgroundColor: color.bg, padding: space(3), borderRadius: 8 }}>
             {secret.value}
           </Text>
           <Button kind="secondary" label="Copy or send it" onPress={() => Share.share({ message: secret.value }).catch(() => undefined)} />
@@ -150,7 +150,7 @@ export function IntegrationsScreen() {
                   ))}
               </Disclosure>
             ) : null}
-            <Text style={{ fontWeight: "700", color: color.ink }}>Allow this tool to</Text>
+            <Text style={{ fontWeight: "700", color: color.text }}>Allow this tool to</Text>
             {OPERATIONS.map(([id, label]) => (
               <Toggle key={id} label={label} value={operations.includes(id)} onChange={(on) => setOperations(toggle(operations, id, on))} />
             ))}
@@ -252,7 +252,7 @@ export function IntegrationsScreen() {
               {datasetPick}
               <Field label="Approved receiver URL" value={destination} onChangeText={setDestination} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
               <P muted>Approved origins: {hooks.allowed_origins.join(", ")}</P>
-              <Text style={{ fontWeight: "700", color: color.ink }}>Notify me about</Text>
+              <Text style={{ fontWeight: "700", color: color.text }}>Notify me about</Text>
               {EVENTS.map(([id, label]) => (
                 <Toggle key={id} label={label} value={events.includes(id)} onChange={(on) => setEvents(toggle(events, id, on))} />
               ))}
@@ -272,9 +272,9 @@ export function IntegrationsScreen() {
             </Disclosure>
           ) : null}
           {hooks?.subscriptions.map((h) => (
-            <View key={h.id} style={{ gap: space(1), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.line }}>
-              <Text style={{ fontSize: 15, fontWeight: "600", color: color.ink }}>{h.destination}</Text>
-              <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted }}>{h.revoked_at ? "REVOKED" : h.event_types.join(" · ")}</Text>
+            <View key={h.id} style={{ gap: space(1), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.border }}>
+              <Text style={{ fontSize: 15, fontWeight: "600", color: color.text }}>{h.destination}</Text>
+              <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>{h.revoked_at ? "REVOKED" : h.event_types.join(" · ")}</Text>
               {!h.revoked_at ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space(2) }}>
                   <Button kind="ghost" label="Deliveries" disabled={busy} onPress={() => action(async () => setDeliveries(await api<Delivery[]>(`${root}/integrations/webhooks/${h.id}/deliveries`)))} />

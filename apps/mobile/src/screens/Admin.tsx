@@ -423,7 +423,7 @@ function SupportQueue() {
           ) : null}
         </Receipt>
         {detail.events.map((e) => (
-          <View key={e.id} style={{ gap: space(1), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.line }}>
+          <View key={e.id} style={{ gap: space(1), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.border }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <Text style={s.listTitle}>{e.actor_role === "staff" ? "Staff" : "Requester"}</Text>
               <Stamp label={human(e.status)} tone="muted" />

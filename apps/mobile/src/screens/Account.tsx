@@ -47,8 +47,8 @@ export function AccountScreen() {
         <Loading label="Loading account" />
       ) : (
         <Card>
-          <Text style={{ fontFamily: font.serif, fontSize: 19, color: color.ink }}>{me.display_name}</Text>
-          <Text style={{ color: color.muted, marginTop: 2 }}>{me.email}</Text>
+          <Text style={{ fontFamily: font.serif, fontSize: 19, color: color.text }}>{me.display_name}</Text>
+          <Text style={{ color: color.textMuted, marginTop: 2 }}>{me.email}</Text>
         </Card>
       )}
       {usage && (
@@ -57,8 +57,8 @@ export function AccountScreen() {
             .filter(([key]) => LABEL[key])
             .map(([key, a]) => (
               <View key={key} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: space(1) }}>
-                <Text style={{ color: color.ink }}>{LABEL[key]}</Text>
-                <Text style={{ fontFamily: font.mono, color: a.state === "ok" ? color.ink : color.danger }}>
+                <Text style={{ color: color.text }}>{LABEL[key]}</Text>
+                <Text style={{ fontFamily: font.mono, color: a.state === "ok" ? color.text : color.danger }}>
                   {a.used} / {a.limit ?? "∞"}
                 </Text>
               </View>

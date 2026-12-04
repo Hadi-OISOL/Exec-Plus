@@ -47,7 +47,7 @@ export function Findings({ source, ask }: { source: Source; ask: Ask }) {
     <>
       <Card>
         <P>{data.summary}</P>
-        <Text style={{ fontFamily: font.mono, color: color.saffronInk, fontSize: 12, marginTop: space(2) }}>
+        <Text style={{ fontFamily: font.mono, color: color.primaryText, fontSize: 12, marginTop: space(2) }}>
           {data.shape.rows} rows · {data.shape.columns} columns · {data.shape.metrics} measures · {data.shape.dimensions} categories
         </Text>
       </Card>
@@ -160,7 +160,7 @@ export function Quality({ source }: { source: Source }) {
     <>
       <Card>
         <Text style={s.muted}>File consistency score</Text>
-        <Text style={{ fontFamily: font.serif, fontSize: 40, color: color.accent }}>{exact(data.legacy_profile_score)}</Text>
+        <Text style={{ fontFamily: font.serif, fontSize: 40, color: color.primaryText }}>{exact(data.legacy_profile_score)}</Text>
         <P muted>{problems.length ? `${problems.length} checks found something to review.` : "Every basic check passed."}</P>
       </Card>
       {data.findings.map((f, i) => (
@@ -275,7 +275,7 @@ export function Forecast({ source, onReview }: { source: Source; onReview: () =>
       {runs.length > 0 && <H>Saved forecasts</H>}
       {runs.map((r) => (
         <Card key={r.id}>
-          <Text style={{ fontWeight: "700", color: color.ink }}>{r.name}</Text>
+          <Text style={{ fontWeight: "700", color: color.text }}>{r.name}</Text>
           <Text style={s.muted}>{new Date(r.created_at).toLocaleString()}</Text>
           <Button kind="ghost" label="Open ›" onPress={() => open(r.id)} />
         </Card>

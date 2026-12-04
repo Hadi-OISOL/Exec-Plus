@@ -115,7 +115,7 @@ export function ChatsScreen() {
         value={search}
         onChangeText={setSearch}
         placeholder="Search chats"
-        placeholderTextColor={color.muted}
+        placeholderTextColor={color.textMuted}
         style={s.input}
         accessibilityLabel="Search chats"
         maxLength={100}
@@ -142,7 +142,7 @@ export function ChatsScreen() {
               <View key={chat.id}>
                 {header ? <Kicker style={{ marginTop: space(4), marginBottom: space(1) }}>{group}</Kicker> : null}
                 {editing === chat.id ? (
-                  <View style={{ paddingVertical: space(3), gap: space(2), borderBottomWidth: 1, borderBottomColor: color.line }}>
+                  <View style={{ paddingVertical: space(3), gap: space(2), borderBottomWidth: 1, borderBottomColor: color.border }}>
                     <Field label="Chat name" value={title} onChangeText={setTitle} maxLength={120} autoFocus onSubmitEditing={() => rename(chat)} />
                     <View style={s.row}>
                       <Button label="Save name" onPress={() => rename(chat)} busy={busy} disabled={!title.trim()} style={{ flex: 1 }} />

@@ -119,9 +119,9 @@ export function FilesScreen() {
         contentContainerStyle={{ gap: space(4), paddingBottom: space(24) }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
-        <Card style={{ backgroundColor: color.field, borderColor: color.accent }}>
+        <Card style={{ backgroundColor: color.field, borderColor: color.primaryText }}>
           <Text style={{ color: color.onField, fontFamily: font.serif, fontSize: 20 }}>Bring a file. Ask anything.</Text>
-          <Text style={{ color: color.mint, marginTop: space(1), marginBottom: space(4), lineHeight: 20 }}>
+          <Text style={{ color: color.onFieldMuted, marginTop: space(1), marginBottom: space(4), lineHeight: 20 }}>
             CSV, Excel, JSON, Parquet and more, up to 500 MB. Every answer is calculated from your file.
           </Text>
           <Button label={busy || "Upload a file"} onPress={pick} busy={!!busy} disabled={!!sending} />
@@ -132,11 +132,11 @@ export function FilesScreen() {
               {sending.phase === "processing" ? `Reading ${sending.name}…` : `Uploading ${sending.name}`}
             </Text>
             <View
-              style={{ height: 8, backgroundColor: color.track, borderRadius: 4, overflow: "hidden", marginVertical: space(2) }}
+              style={{ height: 8, backgroundColor: color.surfaceSunken, borderRadius: 4, overflow: "hidden", marginVertical: space(2) }}
               accessibilityRole="progressbar"
               accessibilityValue={{ min: 0, max: sending.size || 1, now: sending.received }}
             >
-              <View style={{ height: 8, width: `${progressFraction(sending.received, sending.size) * 100}%`, backgroundColor: color.saffron }} />
+              <View style={{ height: 8, width: `${progressFraction(sending.received, sending.size) * 100}%`, backgroundColor: color.primary }} />
             </View>
             <Text style={s.meta}>
               {sending.phase === "processing" ? "UPLOADED. OSALYTIX IS READING THE FILE." : `${size(sending.received)} OF ${size(sending.size)} SENT`}
@@ -170,14 +170,14 @@ export function FilesScreen() {
             <Pressable key={f.upload.id} onPress={() => nav.open({ mode: "analytics", tab: "insights", source: f })} accessibilityRole="button">
               {({ pressed }) => (
                 <Card style={{ opacity: pressed ? 0.85 : 1 }}>
-                  <Text style={{ fontFamily: font.serif, fontSize: 18, color: color.ink }} numberOfLines={1}>
+                  <Text style={{ fontFamily: font.serif, fontSize: 18, color: color.text }} numberOfLines={1}>
                     {f.datasetName}
                   </Text>
                   <Text style={[s.muted, { marginTop: 2 }]} numberOfLines={1}>
                     {f.upload.filename}
                   </Text>
                   <View style={[s.row, { marginTop: space(2) }]}>
-                    <Text style={{ fontFamily: font.mono, color: color.saffronInk, fontSize: 12 }}>
+                    <Text style={{ fontFamily: font.mono, color: color.primaryText, fontSize: 12 }}>
                       {f.upload.row_count ?? "?"} rows · {f.upload.column_count ?? "?"} columns · {size(f.upload.size)}
                     </Text>
                   </View>
@@ -192,7 +192,7 @@ export function FilesScreen() {
             <P muted>Fictional practice files — nothing real.</P>
             {samples.map((item) => (
               <Card key={item.id}>
-                <Text style={{ fontWeight: "700", color: color.ink, fontSize: 15 }}>{item.name}</Text>
+                <Text style={{ fontWeight: "700", color: color.text, fontSize: 15 }}>{item.name}</Text>
                 <Text style={[s.muted, { marginVertical: space(2) }]} numberOfLines={3}>
                   {item.description}
                 </Text>

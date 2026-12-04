@@ -72,8 +72,8 @@ export function ProfileScreen({ onDone }: { onDone: () => void }) {
       title="Let's get to know you."
       right={<Button kind="ghost" label="Skip all" onPress={() => finish("skipped")} style={{ minHeight: 32 }} />}
     >
-      <View style={{ height: 6, backgroundColor: color.track, borderRadius: 3 }}>
-        <View style={{ height: 6, width: `${((index + 1) / questions.length) * 100}%`, backgroundColor: color.saffron, borderRadius: 3 }} />
+      <View style={{ height: 6, backgroundColor: color.surfaceSunken, borderRadius: 3 }}>
+        <View style={{ height: 6, width: `${((index + 1) / questions.length) * 100}%`, backgroundColor: color.primary, borderRadius: 3 }} />
       </View>
       <H>{q.prompt}</H>
       {q.hint ? <P muted>{q.hint}</P> : null}

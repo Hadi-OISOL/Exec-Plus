@@ -347,8 +347,8 @@ function PolicyEditor({ root }: { root: string }) {
             const label = member ? member.display_name || "Workspace member" : "Former member";
             return (
               <Card key={grant.user_id}>
-                <Text style={[{ fontFamily: font.serif, fontSize: 18, color: color.ink }]}>{label}</Text>
-                <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted }}>
+                <Text style={[{ fontFamily: font.serif, fontSize: 18, color: color.text }]}>{label}</Text>
+                <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>
                   {grant.columns === null ? "ALL FIELDS" : `${grant.columns.length} FIELDS`} ·{" "}
                   {grant.conditions.length ? `${grant.conditions.length} ROW CONDITION${grant.conditions.length === 1 ? "" : "S"}` : "ALL ROWS"}
                 </Text>
@@ -372,14 +372,14 @@ function PolicyEditor({ root }: { root: string }) {
                   </Disclosure>
                 ) : null}
                 {grant.columns?.length === 0 ? <Notice tone="error" text="Choose at least one field, or remove this person's rule." /> : null}
-                <Text style={[{ fontWeight: "700", color: color.ink, marginTop: space(2) }]}>Rows to share</Text>
+                <Text style={[{ fontWeight: "700", color: color.text, marginTop: space(2) }]}>Rows to share</Text>
                 {grant.conditions.length === 0 ? <P muted>All rows are shared. Add a condition to limit them.</P> : null}
                 {grant.conditions.map((condition, position) => {
                   const update = (value: Condition) =>
                     change(index, { ...grant, conditions: grant.conditions.map((old, row) => (row === position ? value : old)) });
                   const type = saved.columns.find((c) => c.name === condition.column)?.type;
                   return (
-                    <View key={position} style={{ gap: space(2), paddingVertical: space(2), borderTopWidth: 1, borderTopColor: color.line }}>
+                    <View key={position} style={{ gap: space(2), paddingVertical: space(2), borderTopWidth: 1, borderTopColor: color.border }}>
                       <Pick label="Field" value={condition.column} options={saved.columns.map((c) => c.name)} onChange={(column) => update({ ...condition, column, value: "" })} />
                       <Pick
                         label="Condition"

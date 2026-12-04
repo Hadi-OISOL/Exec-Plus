@@ -125,7 +125,7 @@ function Artifacts({ root }: { root: string }) {
       <P muted>Saved descriptions of this source. Every calculation re-checks the source before answering.</P>
       {data.artifacts.map((a) => (
         <Card key={`${a.reference.kind}:${a.reference.id}`}>
-          <Text style={{ fontWeight: "700", color: color.ink }}>{words(a.reference.kind)}</Text>
+          <Text style={{ fontWeight: "700", color: color.text }}>{words(a.reference.kind)}</Text>
           <Text style={s.muted}>{a.name}</Text>
           <Text style={[s.p, { fontSize: 14 }]}>Supported: {a.capabilities.join(", ") || "None"}.</Text>
           <Text style={s.meta}>METHOD {a.method_version} · {a.availability.toUpperCase()}</Text>
@@ -247,7 +247,7 @@ export function MeaningScreen({ source }: { source: Source }) {
         <>
           <Card>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={{ fontFamily: font.serif, fontSize: 20, color: color.ink }}>
+              <Text style={{ fontFamily: font.serif, fontSize: 20, color: color.text }}>
                 {context.version ? `Version ${context.version}` : "Suggestions"}
               </Text>
               <Stamp label={words(context.state)} tone={context.state === "confirmed" ? "field" : "saffron"} />

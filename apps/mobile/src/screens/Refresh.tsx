@@ -396,7 +396,7 @@ export function RefreshScreen({ source }: { source: Source }) {
         <>
           <H>Refresh history</H>
           {overview.candidates.map((c) => (
-            <View key={c.id} style={{ gap: space(2), paddingBottom: space(3), borderBottomWidth: 1, borderBottomColor: color.line }}>
+            <View key={c.id} style={{ gap: space(2), paddingBottom: space(3), borderBottomWidth: 1, borderBottomColor: color.border }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space(2) }}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.listTitle}>{when(c.created_at)}</Text>
@@ -441,7 +441,7 @@ export function RefreshScreen({ source }: { source: Source }) {
           />
           {review.definition.columns.map((c, i) => (
             <View key={c.name} style={{ gap: space(2), marginTop: space(3) }}>
-              <Text style={{ fontFamily: font.mono, fontWeight: "700", color: color.ink }}>{c.name}</Text>
+              <Text style={{ fontFamily: font.mono, fontWeight: "700", color: color.text }}>{c.name}</Text>
               <Pick label={`Role for ${c.name}`} value={c.role} options={ROLES} onChange={(role) => setColumn(i, { role })} />
               <Field label={`Unit for ${c.name}`} value={c.unit} onChangeText={(unit) => setColumn(i, { unit })} autoCapitalize="none" />
               <Field
@@ -564,7 +564,7 @@ export function RefreshScreen({ source }: { source: Source }) {
       {opened ? (
         <Receipt title={`Evidence · ${opened.monitor.name}`} stamp="Replayed">
           <P muted>Source as of {when(opened.observation.source.as_of)}. Each receipt was replayed against its retained source and original meaning.</P>
-          <Text selectable style={{ fontFamily: font.mono, fontSize: 11, color: color.ink }}>
+          <Text selectable style={{ fontFamily: font.mono, fontSize: 11, color: color.text }}>
             {JSON.stringify(opened, null, 2)}
           </Text>
           <Button kind="ghost" label="Close evidence" onPress={() => setOpened(null)} />
@@ -614,7 +614,7 @@ export function RefreshScreen({ source }: { source: Source }) {
                   />
                 ))}
               {m.deliveries.map((d) => (
-                <View key={d.id} style={{ gap: space(1), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.line }}>
+                <View key={d.id} style={{ gap: space(1), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.border }}>
                   <Text style={s.p}>
                     {when(d.created_at)} · <Text style={{ fontWeight: "700" }}>{human(d.status)}</Text>
                     {d.read_at ? " · Read" : ""}

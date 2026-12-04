@@ -359,8 +359,8 @@ export function ChatView({
         {loading && <Loading label="Opening your chat…" />}
         {!loading && turns.length === 0 && !pending && !stalled && (
           <Appear style={{ gap: space(3), marginTop: space(6) }}>
-            <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.saffronInk }}>ASK OSALYTIX</Text>
-            <Text style={{ fontFamily: font.serif, fontSize: 28, lineHeight: 34, color: color.ink }} accessibilityRole="header">
+            <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.primaryText }}>ASK OSALYTIX</Text>
+            <Text style={{ fontFamily: font.serif, fontSize: 28, lineHeight: 34, color: color.text }} accessibilityRole="header">
               What would you like to know?
             </Text>
             <P muted>
@@ -395,12 +395,12 @@ export function ChatView({
         ) : null}
         <ErrorText text={error} />
       </ScrollView>
-      <View style={{ flexDirection: "row", gap: space(2), alignItems: "flex-end", padding: space(3), borderTopWidth: 1, borderTopColor: color.line, backgroundColor: color.paper }}>
+      <View style={{ flexDirection: "row", gap: space(2), alignItems: "flex-end", padding: space(3), borderTopWidth: 1, borderTopColor: color.border, backgroundColor: color.bg }}>
         <TextInput
           value={text}
           onChangeText={setText}
           placeholder="Ask a question…"
-          placeholderTextColor={color.muted}
+          placeholderTextColor={color.textMuted}
           multiline
           maxLength={500}
           style={[s.input, { flex: 1, maxHeight: 120, borderRadius: 22 }]}
@@ -418,13 +418,13 @@ function Activity({ watched, cancelling, onCancel }: { watched: Watched | null; 
   const stopping = !!job && (job.cancel_requested || job.status === "cancelling");
   return (
     <View
-      style={{ gap: space(3), padding: space(4), borderRadius: 6, borderWidth: 1, borderStyle: "dashed", borderColor: color.muted, backgroundColor: color.card }}
+      style={{ gap: space(3), padding: space(4), borderRadius: 6, borderWidth: 1, borderStyle: "dashed", borderColor: color.textMuted, backgroundColor: color.surface }}
       accessibilityLiveRegion="polite"
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space(3) }}>
-        <ActivityIndicator color={color.accent} />
+        <ActivityIndicator color={color.primaryText} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.2, color: color.saffronInk }}>WORKING ON IT</Text>
+          <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.2, color: color.primaryText }}>WORKING ON IT</Text>
           <Text style={s.p}>{job ? jobHeadline(job) : "Sending your question…"}</Text>
         </View>
       </View>
@@ -481,7 +481,7 @@ function Evidence({ lineage, title = "How this was calculated" }: { lineage: Lin
       <Line label="Calculation" value={lineage.aggregation} />
       {lineage.grouping?.length ? <Line label="Grouped by" value={lineage.grouping.join(", ")} /> : null}
       <P muted>{lineage.filters.length ? `Filters: ${lineage.filters.join("; ")}` : "All source records included."}</P>
-      <Text selectable style={{ fontFamily: font.mono, fontSize: 11, color: color.ink, backgroundColor: color.pressed, padding: space(2), borderRadius: 6 }}>
+      <Text selectable style={{ fontFamily: font.mono, fontSize: 11, color: color.text, backgroundColor: color.surfaceHover, padding: space(2), borderRadius: 6 }}>
         {lineage.sql}
       </Text>
       <P muted>Model route: {lineage.model_route ?? "Structured query"}</P>
@@ -501,8 +501,8 @@ function Evidence({ lineage, title = "How this was calculated" }: { lineage: Lin
 function FindingCard({ finding }: { finding: Finding }) {
   const bars = finding.chart.kind === "bar" && finding.chart.points.length ? finding.chart.points.map((p) => ({ label: p.x, value: p.y })) : null;
   return (
-    <View style={{ gap: space(1.5), paddingVertical: space(3), borderTopWidth: 1, borderTopColor: color.line }}>
-      <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.ink }}>{finding.title}</Text>
+    <View style={{ gap: space(1.5), paddingVertical: space(3), borderTopWidth: 1, borderTopColor: color.border }}>
+      <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.text }}>{finding.title}</Text>
       <P>{finding.summary}</P>
       <Text style={s.meta}>
         {finding.strength ? `${finding.strength.toUpperCase()} · ` : ""}SCORE {finding.score} · {exact(finding.support)} ROWS
@@ -570,7 +570,7 @@ function DiagramView({ diagram }: { diagram: Diagram }) {
   const fields = diagram.nodes.filter((n) => n.kind === "field");
   return (
     <View style={{ gap: space(2) }}>
-      <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.ink }}>{diagram.title}</Text>
+      <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.text }}>{diagram.title}</Text>
       <P>{diagram.description}</P>
       {diagram.row_meaning ? <P muted>Each row: {diagram.row_meaning}</P> : null}
       <Table columns={["Field", "Role", "Unit", "Meaning"]} rows={fields.map((n) => [n.label, n.role, n.currency || n.unit || null, n.meaning || null])} />
@@ -712,7 +712,7 @@ function TurnView({
         footer={verified ? `Checked against ${exact(lineage?.records_analyzed)} source records` : undefined}
       >
         <View style={{ gap: space(2) }}>
-          {note ? <Text style={[s.meta, { color: color.accent }]}>✓ {note.toUpperCase()}</Text> : null}
+          {note ? <Text style={[s.meta, { color: color.primaryText }]}>✓ {note.toUpperCase()}</Text> : null}
           {a?.value !== undefined ? <Figure label={a.label} value={a.value} size={38} /> : null}
           {(a?.narrative?.segments ?? []).map((seg) => (
             <P key={seg.statement_id}>{seg.text}</P>
@@ -758,7 +758,7 @@ function TurnView({
             <View style={{ gap: space(2) }}>
               <Text style={s.meta}>QUOTED FROM YOUR DOCUMENTS</Text>
               {a.citations.map((c) => (
-                <View key={c.chunk_id} style={{ borderLeftWidth: 3, borderLeftColor: color.saffron, paddingLeft: space(3) }}>
+                <View key={c.chunk_id} style={{ borderLeftWidth: 3, borderLeftColor: color.primary, paddingLeft: space(3) }}>
                   <Text style={[s.p, { fontStyle: "italic" }]}>“{c.text}”</Text>
                   <Text style={s.meta}>{c.name}</Text>
                 </View>
@@ -768,7 +768,7 @@ function TurnView({
           ) : null}
           {a?.derived ? (
             <View>
-              <Text style={{ fontFamily: font.serif, fontSize: 16, color: color.ink }}>{a.derived.formula}</Text>
+              <Text style={{ fontFamily: font.serif, fontSize: 16, color: color.text }}>{a.derived.formula}</Text>
               <Table columns={a.derived.columns} rows={a.derived.rows} />
             </View>
           ) : null}
@@ -780,9 +780,9 @@ function TurnView({
             </View>
           ) : null}
           {(a?.additional_data ?? []).map((extra, i) => (
-            <View key={extra.lineage?.query_id ?? i} style={{ gap: space(2), paddingTop: space(3), borderTopWidth: 1, borderTopColor: color.line }}>
+            <View key={extra.lineage?.query_id ?? i} style={{ gap: space(2), paddingTop: space(3), borderTopWidth: 1, borderTopColor: color.border }}>
               <Text style={s.meta}>CALCULATION {i + 2}</Text>
-              <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.ink }}>{extra.label ?? `Calculation ${i + 2}`}</Text>
+              <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.text }}>{extra.label ?? `Calculation ${i + 2}`}</Text>
               {extra.value !== undefined ? <Figure value={extra.value} size={30} /> : null}
               <Result data={extra} />
               {extra.lineage ? <Evidence lineage={extra.lineage} title="Calculation evidence" /> : null}

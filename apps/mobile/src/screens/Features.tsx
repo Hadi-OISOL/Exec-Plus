@@ -287,7 +287,7 @@ export function RecommendationsScreen({ source }: { source: Source }) {
         <Receipt title={shown.run.name} stamp={result.status === "feasible" ? "EXACT" : "NO FIT"}>
           <P muted>{shown.current ? "Current data." : "Older data or meanings — run again for current data."}</P>
           {result.reason ? <P>{result.reason}</P> : null}
-          <Text style={{ fontFamily: font.mono, color: color.ink, marginTop: space(1) }}>
+          <Text style={{ fontFamily: font.mono, color: color.text, marginTop: space(1) }}>
             Cost {exact(result.cost)} · benefit {exact(result.benefit)}
             {result.unused_budget !== undefined ? ` · unused ${exact(result.unused_budget)}` : ""}
           </Text>
@@ -351,9 +351,9 @@ export function TeamScreen({ workspaceId }: { workspaceId: string }) {
       {!members && !error ? <Loading label="Loading your team…" /> : null}
       {members && <H>Members ({members.length})</H>}
       {members?.map((m) => (
-        <View key={m.user_id} style={{ paddingVertical: space(2.5), borderBottomWidth: 1, borderBottomColor: color.line }}>
-          <Text style={{ color: color.ink, fontWeight: "600" }}>{m.email}</Text>
-          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted }}>{m.role}</Text>
+        <View key={m.user_id} style={{ paddingVertical: space(2.5), borderBottomWidth: 1, borderBottomColor: color.border }}>
+          <Text style={{ color: color.text, fontWeight: "600" }}>{m.email}</Text>
+          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>{m.role}</Text>
         </View>
       ))}
       <H>Invite someone</H>
@@ -378,8 +378,8 @@ export function TeamScreen({ workspaceId }: { workspaceId: string }) {
       {invitations.length ? <H>Invitations</H> : null}
       {invitations.map((i) => (
         <Card key={i.id}>
-          <Text style={{ color: color.ink, fontWeight: "600" }}>{i.email}</Text>
-          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted }}>
+          <Text style={{ color: color.text, fontWeight: "600" }}>{i.email}</Text>
+          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>
             {i.role} · {i.status === "pending" && !active(i) ? "expired" : i.status} · until {new Date(i.expires_at).toLocaleDateString()}
           </Text>
           {active(i) ? (
