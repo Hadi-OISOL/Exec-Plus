@@ -1,19 +1,21 @@
-/* Use case: Styles the public Privacy, Terms and Security pages.
-What it does: Sets a readable single column under the site header, the amber draft notice, the jump list and section rhythm, in light and dark appearance. */
+/* Use case: Styles the public Privacy, Terms and Security pages in the oisol.ai Osalytix look.
+What it does: Sets a readable single column under the site header on the navy (or light) brand background, the amber draft notice, a glass jump list, Manrope headings and the section rhythm. Colours come from the .osx brand tokens in brand.css. */
 
-.page { min-height: 100vh; background: var(--color-bg); color: var(--color-text); font-family: var(--font-product); font-size: 16px; line-height: 1.65; }
-.main { width: min(760px, 100% - 2 * var(--site-gutter)); margin: 0 auto; padding: 24px 0 96px; }
-.draft { margin: 0 0 40px; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent); border-radius: 12px; background: var(--color-warning-subtle); color: var(--color-text); font-size: 15px; }
-.main h1 { margin: 0 0 16px; font-family: var(--font-display); font-size: clamp(36px, 5vw, 56px); font-weight: 700; line-height: 1.04; letter-spacing: -0.035em; }
-.summary { margin: 0 0 8px; color: var(--color-text-secondary); font-size: 19px; text-wrap: pretty; }
-.updated { margin: 0 0 32px; color: var(--color-text-muted); font-size: 14px; }
-.toc { margin: 0 0 48px; padding: 20px 24px; border-radius: 14px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border); }
-.toc ol { display: grid; gap: 2px; margin: 0; padding-left: 20px; }
-.toc a { display: inline-flex; min-height: 32px; align-items: center; color: var(--color-primary-text); }
-.section { padding: 8px 0 24px; scroll-margin-top: 24px; }
-.section h2 { margin: 0 0 12px; font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-.section p, .section li { color: var(--color-text-secondary); text-wrap: pretty; }
-.section p { margin: 0 0 14px; }
-.section ul { display: grid; gap: 8px; margin: 0 0 14px; padding-left: 22px; }
-.section strong { color: var(--color-text); }
-.section code { padding: 1px 6px; border-radius: 4px; background: var(--color-surface-sunken); font-size: 0.88em; }
+.main { position: relative; width: min(760px, 100% - 32px); margin: 0 auto; padding: 32px 0 24px; font-size: 1rem; line-height: 1.65; }
+.main::before { content: ""; position: absolute; z-index: -1; inset: -80px -30% auto; height: 420px; background: radial-gradient(500px 300px at 70% 20%, color-mix(in srgb, var(--orb-a) 22%, transparent), transparent 70%); pointer-events: none; }
+.main .draft { margin: 0 0 40px; padding: 14px 18px; border: 1px solid color-mix(in srgb, #f5b84b 45%, transparent); border-radius: var(--r-sm); background: color-mix(in srgb, #f5b84b 10%, transparent); color: var(--text); font-size: .94rem; }
+.main h1 { margin: 18px 0 16px; font-size: clamp(2.2rem, 5vw, 3.4rem); text-wrap: balance; }
+.main .summary { margin: 0 0 8px; color: var(--muted); font-size: 1.15rem; max-width: none; text-wrap: pretty; }
+.main .updated { margin: 0 0 32px; color: var(--faint); font-size: .88rem; }
+.main .toc { margin: 0 0 48px; padding: 20px 24px; border-radius: var(--r); background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.main .toc ol { display: grid; gap: 2px; margin: 0; padding-left: 20px; color: var(--muted); }
+.main .toc a { display: inline-flex; min-height: 32px; align-items: center; color: var(--text); font-weight: 500; }
+.main .toc a:hover { color: var(--a-sky); }
+.main .section { padding: 8px 0 24px; }
+.main .section h2 { margin: 0 0 12px; font-size: 1.6rem; letter-spacing: -.02em; }
+.main .section p, .main .section li { color: var(--muted); text-wrap: pretty; }
+.main .section p { margin: 0 0 14px; }
+.main .section ul { display: grid; gap: 8px; margin: 0 0 14px; padding-left: 22px; }
+.main .section strong { color: var(--text); }
+.main .section a { color: var(--text); text-decoration: underline; text-underline-offset: .2em; }
+.main .section code { padding: 1px 6px; border-radius: 6px; background: var(--surface-2); font-family: var(--mono); font-size: .86em; }

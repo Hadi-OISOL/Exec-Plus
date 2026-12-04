@@ -6,6 +6,7 @@ What it does: Sends the link's one-time token to the API once, then shows the se
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { confirmEmail } from "../workspace/account-session";
+import { AuthShell } from "../auth/auth-page";
 import styles from "../auth/auth.module.css";
 
 const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -22,14 +23,11 @@ export function VerifyEmail() {
     outcome.then(setResult).catch(() => setResult({ ok: false, message: "We could not reach Osalytix. Check your connection and open the link again." }));
   }, []);
 
-  return <main className={styles.page}>
-    <div className={styles.side}>
-      <Link className={styles.brand} href="/" aria-label="Osalytix home"><span className={styles.mark} aria-hidden="true">O</span>Osalytix</Link>
-      <section className={styles.card} aria-live="polite">
-        <h1 className={styles.title}>{result === null ? "Confirming your email…" : result.ok ? "Email confirmed" : "We could not confirm this link"}</h1>
-        {result && <p className={result.ok ? styles.lead : styles.error} role={result.ok ? "status" : "alert"}>{result.message}</p>}
-        {result && <p className={styles.alt}><Link className={styles.link} href="/workspace">{result.ok ? "Open your workspace" : "Sign in to ask for a new link"}</Link></p>}
-      </section>
-    </div>
-  </main>;
+  return <AuthShell>
+    <section className={styles.access} aria-live="polite">
+      <h1 className={styles.title}>{result === null ? "Confirming your email…" : result.ok ? "Email confirmed" : "We could not confirm this link"}</h1>
+      {result && <p className={result.ok ? styles.lead : styles.error} role={result.ok ? "status" : "alert"}>{result.message}</p>}
+      {result && <p className={styles.alt}><Link className={styles.link} href="/workspace">{result.ok ? "Open your workspace" : "Sign in to ask for a new link"}</Link></p>}
+    </section>
+  </AuthShell>;
 }

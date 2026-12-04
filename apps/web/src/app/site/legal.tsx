@@ -1,14 +1,15 @@
 /* Use case: Shared layout for the public Privacy, Terms and Security pages.
-What it does: Renders the site header, a visible "Draft, pending legal review" notice, the page title with its last-updated date, a section list for quick jumping, the sections themselves and the site footer. */
+What it does: Renders, in the Osalytix brand shell, the site header, a visible "Draft, pending legal review" notice, the page title with its last-updated date, a section list for quick jumping, the sections themselves and the site footer. */
 
 import type { ReactNode } from "react";
-import { SiteFooter, SiteHeader } from "./chrome";
+import { SiteFooter, SiteShell } from "./chrome";
+import { SiteHeader } from "./site-header";
 import styles from "./legal.module.css";
 
 export type LegalSection = { id: string; title: string; body: ReactNode };
 
 export function LegalPage({ title, summary, updated, sections }: { title: string; summary: string; updated: string; sections: LegalSection[] }) {
-  return <div className={styles.page}>
+  return <SiteShell>
     <SiteHeader />
     <main id="main" className={styles.main}>
       <p className={styles.draft} role="note"><strong>Draft, pending legal review.</strong> This page describes how Osalytix works today. It is not yet a final legal document and may change before it is published as one.</p>
@@ -24,5 +25,5 @@ export function LegalPage({ title, summary, updated, sections }: { title: string
       </section>)}
     </main>
     <SiteFooter />
-  </div>;
+  </SiteShell>;
 }
