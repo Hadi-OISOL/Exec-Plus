@@ -38,13 +38,15 @@ def session_token(request: Request) -> str:
         token = request.cookies.get(SESSION_COOKIE, "")
         if token and request.headers.get("x-execplus-request") != "1":
             raise IngestionError(
-                "session_header_required", "This request is missing its application header.", 401
+                "session_header_required",
+                "This request could not be confirmed. Reload the page and try again.",
+                401,
             )
     else:
         scheme, _, token = header.partition(" ")
         token = token if scheme.lower() == "bearer" else ""
     if not token:
-        raise IngestionError("unauthenticated", "A valid session token is required.", 401)
+        raise IngestionError("unauthenticated", "Please sign in to continue.", 401)
     return token
 
 
@@ -66,9 +68,17 @@ def set_session_cookie(
     )
 
 
+VERIFICATION_EXEMPT = ("/auth/", "/me/profile")
+
+
 def get_actor(request: Request) -> User:
-    identity: IdentityProvider = request.app.state.runtime.identity
-    return identity.authenticate(session_token(request))
+    runtime = request.app.state.runtime
+    identity: IdentityProvider = runtime.identity
+    actor = identity.authenticate(session_token(request))
+    accounts = getattr(runtime, "accounts", None)
+    if accounts is not None and not request.url.path.startswith(VERIFICATION_EXEMPT):
+        accounts.require_verified(actor)
+    return actor
 
 
 Actor = Annotated[User, Depends(get_actor)]

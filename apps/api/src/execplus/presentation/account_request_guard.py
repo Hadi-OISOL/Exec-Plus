@@ -14,6 +14,8 @@ _CREDENTIAL_PATHS = {
     "/auth/password",
     "/auth/disable",
     "/auth/reset-password",
+    "/auth/reset-password/request",
+    "/auth/verify-email",
     "/auth/oauth/exchange",
 }
 _CONNECTOR_CREDENTIAL_PATH = re.compile(r"/connectors/[^/]+/credentials")

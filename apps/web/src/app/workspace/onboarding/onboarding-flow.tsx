@@ -1,11 +1,11 @@
 /* Use case: Greets a new person with a short, skippable questionnaire before the workspace opens.
-What it does: Asks one question per screen on a paper card over the green field, slides each screen in, keeps drafts across Back/Skip, saves answers once on
-finish or "Skip for now", and hands the saved profile back to the workspace. */
+What it does: Asks one question per screen on a paper card over the green field, slides each screen in, keeps drafts across Back/Skip, saves a draft with the next
+question after each step so a reopened flow resumes there, saves once more on finish or "Skip for now", and hands the saved profile back to the workspace. */
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { ApiRequest } from "../profile-panel";
-import { hasAnswer, profilePayload, progressLabel, toggleChoice } from "./onboarding-values";
+import { hasAnswer, profilePayload, progressLabel, resumeStep, toggleChoice } from "./onboarding-values";
 import type { Answer, ProfileView, Question } from "./onboarding-values";
 import "../../site/site-tokens.css";
 import styles from "./onboarding-flow.module.css";
@@ -14,8 +14,9 @@ const check = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-
 
 export function OnboardingFlow({ request, initial, onDone }: { request: ApiRequest; initial: ProfileView; onDone: (profile: ProfileView) => void }) {
   const questions = initial.questionnaire;
-  const [version, setVersion] = useState(initial.version);
-  const [step, setStep] = useState(-1);
+  const version = useRef(initial.version);
+  const drafts = useRef(Promise.resolve());
+  const [step, setStep] = useState(() => resumeStep(initial));
   const [name, setName] = useState(initial.preferred_name);
   const [answers, setAnswers] = useState<Record<string, Answer>>(initial.answers);
   const [busy, setBusy] = useState(false);
@@ -29,18 +30,28 @@ export function OnboardingFlow({ request, initial, onDone }: { request: ApiReque
     if (busy) return;
     setBusy(true); setError("");
     try {
-      const profile = await request<ProfileView>("/me/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profilePayload(version, name, answers, status)) });
+      await drafts.current;
+      const profile = await request<ProfileView>("/me/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(profilePayload(version.current, name, answers, status)) });
       if (status === "skipped") onDone(profile);
       else { setSaved(profile); setStep(questions.length); }
     } catch (cause) {
       if ((cause as { status?: number }).status === 409) {
-        try { setVersion((await request<ProfileView>("/me/profile")).version); } catch { setVersion(version); }
+        version.current = (await request<ProfileView>("/me/profile").catch(() => ({ version: version.current }))).version;
         setError("Your profile changed in another tab. Your answers here are kept; press the button again to save them.");
       } else setError("Could not save right now. Your answers are still here; try again or skip for now.");
     } finally { setBusy(false); }
   }
+  function saveDraft(resumeAt: string) {
+    const snapshot = { name, answers };
+    drafts.current = drafts.current.then(async () => {
+      try {
+        const body = JSON.stringify(profilePayload(version.current, snapshot.name, snapshot.answers, "in_progress", resumeAt));
+        version.current = (await request<ProfileView>("/me/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body })).version;
+      } catch { return; }
+    });
+  }
   function next() {
-    if (step + 1 < questions.length) setStep(step + 1);
+    if (step + 1 < questions.length) { setStep(step + 1); saveDraft(questions[step + 1].id); }
     else void save("completed");
   }
   function submit(event: FormEvent) { event.preventDefault(); if (!busy) next(); }

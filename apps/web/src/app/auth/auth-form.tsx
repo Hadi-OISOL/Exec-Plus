@@ -1,12 +1,12 @@
 /* Use case: One password sign-in, sign-up and reset-code form shared by /login, /signup, /reset and the signed-out workspace.
-What it does: Shows Google sign-in when the API enables it, signs new accounts straight in, keeps credentials in memory and either switches mode in place or links between the auth pages. */
+What it does: Shows Google sign-in when the API enables it, emails reset codes when the API can send email (prefilling a code link), signs new accounts straight in, keeps credentials in memory and either switches mode in place or links between the auth pages. */
 
 "use client";
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
-import { resetAccountPassword, signInAccount } from "../workspace/account-session";
+import { requestResetCode, resetAccountPassword, signInAccount } from "../workspace/account-session";
 import styles from "./auth.module.css";
 
 export type AuthMode = "login" | "register" | "reset";
@@ -30,15 +30,25 @@ export function AuthForm({ mode, api, onSession, switchMode }: Props) {
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const [reveal, setReveal] = useState(false);
+  const [emailed, setEmailed] = useState(false);
+  const [code, setCode] = useState("");
+  const [notice, setNotice] = useState("");
   const creating = mode === "register";
   const resetting = mode === "reset";
   const choosing = creating || resetting;
-  const [title, lead] = titles[mode];
+  const [title, defaultLead] = titles[mode];
+  const lead = resetting && emailed ? "Enter your account email and we will send you a one-time code. Codes expire after 30 minutes." : defaultLead;
 
   useEffect(() => {
     const controller = new AbortController();
     const read = (path: string) => fetch(`${api}${path}`, { signal: controller.signal, cache: "no-store" }).then(response => (response.ok ? response.json() : null)).catch(() => null);
-    read("/auth/options").then(value => { if (value && value.local_registration_enabled === false) setRegistration(false); });
+    read("/auth/options").then(value => {
+      if (value && value.local_registration_enabled === false) setRegistration(false);
+      setEmailed(value?.password_recovery === "email_code");
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("email")) setEmail(params.get("email") ?? "");
+      if (params.get("code")) setCode(params.get("code") ?? "");
+    });
     read("/auth/google/config").then(value => setGoogle(Boolean(value?.enabled)));
     return () => controller.abort();
   }, [api]);
@@ -55,7 +65,7 @@ export function AuthForm({ mode, api, onSession, switchMode }: Props) {
     setBusy(true); setError("");
     try {
       if (resetting) {
-        const failure = await resetAccountPassword(fetch, api, { email, code: String(fields.get("code") ?? "").trim(), new_password: password });
+        const failure = await resetAccountPassword(fetch, api, { email, code: code.trim(), new_password: password });
         if (failure) { setError(failure); return; }
       }
       const result = await signInAccount(fetch, api, { email, password }, creating ? { display_name: String(fields.get("display_name") ?? ""), workspace_name: String(fields.get("workspace_name") ?? "") } : undefined);
@@ -69,6 +79,14 @@ export function AuthForm({ mode, api, onSession, switchMode }: Props) {
     } catch {
       setError("Account access is unavailable. Check your connection and try again.");
     } finally { setBusy(false); }
+  }
+
+  async function sendCode() {
+    if (!email.trim()) { setError("Enter your account email first."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try { setNotice(await requestResetCode(fetch, api, email.trim())); }
+    catch { setError("We could not send a code right now. Check your connection and try again."); }
+    finally { setBusy(false); }
   }
 
   function alt(to: AuthMode, button: string, link: string) {
@@ -86,6 +104,7 @@ export function AuthForm({ mode, api, onSession, switchMode }: Props) {
       <p className={styles.divider} role="separator" aria-label="or"><span>or</span></p>
     </>}
     {error && <p role="alert" id={`${id}-error`} className={styles.error}>{error}</p>}
+    {notice && <p role="status" className={styles.lead}>{notice}</p>}
     <form onSubmit={submit} className={styles.form} aria-busy={busy} aria-describedby={error ? `${id}-error` : undefined} key={mode}>
       {creating && <>
         <label htmlFor={`${id}-name`}>Your name</label>
@@ -97,10 +116,11 @@ export function AuthForm({ mode, api, onSession, switchMode }: Props) {
         <label htmlFor={`${id}-workspace`}>Company or workspace name</label>
         <input id={`${id}-workspace`} name="workspace_name" autoComplete="organization" maxLength={100} placeholder="For example, Finance team" required disabled={busy} />
       </>}
-      {resetting && <><label htmlFor={`${id}-code`}>One-time reset code</label><input id={`${id}-code`} name="code" autoComplete="one-time-code" maxLength={64} required disabled={busy} /></>}
+      {resetting && emailed && <button type="button" className={styles.link} disabled={busy} onClick={sendCode}>Email me a reset code</button>}
+      {resetting && <><label htmlFor={`${id}-code`}>One-time reset code</label><input id={`${id}-code`} name="code" autoComplete="one-time-code" maxLength={64} value={code} onChange={event => setCode(event.target.value)} required disabled={busy} /></>}
       <div className={styles.labelRow}>
         <label htmlFor={`${id}-password`}>{resetting ? "New account password" : "Account password"}</label>
-        {mode === "login" && alt("reset", "Have a reset code?", "Forgot password? Use a reset code")}
+        {mode === "login" && (emailed ? alt("reset", "Forgot password?", "Forgot password?") : alt("reset", "Have a reset code?", "Forgot password? Use a reset code"))}
       </div>
       <div className={styles.passwordField}>
         <input id={`${id}-password`} name="password" type={reveal ? "text" : "password"} autoComplete={choosing ? "new-password" : "current-password"} minLength={choosing ? 15 : 1} maxLength={128} aria-describedby={`${id}-password-help`} aria-invalid={Boolean(error) || undefined} required disabled={busy} />
@@ -115,6 +135,6 @@ export function AuthForm({ mode, api, onSession, switchMode }: Props) {
       {creating && <>Already have an account? {alt("login", "Use existing account", "Log in")}</>}
       {resetting && alt("login", "Back to sign in", "Back to log in")}
     </p>
-    <p className={styles.privacy}>Your email is your account name. We do not verify the mailbox or send email.</p>
+    <p className={styles.privacy}>{emailed ? "Your email is your account name. We only email you to confirm it or to reset your password." : "Your email is your account name. We do not verify the mailbox or send email."}</p>
   </section>;
 }

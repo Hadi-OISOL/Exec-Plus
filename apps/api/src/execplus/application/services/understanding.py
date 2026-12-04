@@ -38,7 +38,13 @@ from execplus.domain.understanding import (
     unit_suggestions,
     validate_definition,
 )
-from execplus.domain.user_profile import UserProfile, validate_answers, validate_text
+from execplus.domain.user_profile import (
+    UserProfile,
+    lenient_answers,
+    validate_answers,
+    validate_resume_at,
+    validate_text,
+)
 
 UnitOfWork = Callable[[], AbstractContextManager[WorkspaceRepository]]
 
@@ -371,16 +377,31 @@ class UnderstandingService:
         status: str = "completed",
         *,
         forget: bool = False,
+        resume_at: str | None = None,
     ) -> UserProfile:
-        name = validate_text(preferred_name)
-        chosen = validate_answers(answers or {})
+        skipping = status == "skipped" and not forget
+        if skipping:
+            try:
+                name = validate_text(preferred_name)
+            except IngestionError:
+                name = ""
+            chosen = lenient_answers(answers)
+        else:
+            name, chosen = validate_text(preferred_name), validate_answers(answers or {})
+        resume_at = validate_resume_at(resume_at) if status == "in_progress" else None
         with self.uow() as repo:
             repo.require_active_actor(actor.id)
             current = repo.user_profile(actor.id)
             if current.version != expected_version:
-                raise IngestionError(
-                    "profile_conflict", "Your profile changed. Reload it before saving again.", 409
-                )
+                if skipping and current.status != "pending":
+                    return current
+                if not skipping:
+                    raise IngestionError(
+                        "profile_conflict",
+                        "Your profile changed in another tab. Reload it, then save again.",
+                        409,
+                    )
+                name, chosen = name or current.preferred_name, {**current.answers, **chosen}
             now = datetime.now(timezone.utc)
             profile = UserProfile(
                 actor.id,
@@ -390,9 +411,11 @@ class UnderstandingService:
                 None if forget or status != "completed" else now,
                 None if forget or status != "skipped" else now,
                 now,
+                resume_at,
             )
             repo.save_user_profile(profile)
-            repo.account_event(actor.id, f"profile.{'forgotten' if forget else status}", now)
+            if forget or status != "in_progress":
+                repo.account_event(actor.id, f"profile.{'forgotten' if forget else status}", now)
             return profile
 
     def memory(self, actor: User, workspace_id: UUID) -> AgentMemory:

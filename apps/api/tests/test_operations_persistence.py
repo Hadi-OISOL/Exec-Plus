@@ -103,6 +103,7 @@ def test_0015_preserves_all_0014_tables_forecasts_receipts_and_jobs(integration)
         "google_connections",
         "connector_connections",
         "account_reset_codes",
+        "account_email_verifications",
         "external_identities",
         "upload_sessions",
         "user_storage_quotas",

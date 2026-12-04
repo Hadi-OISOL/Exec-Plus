@@ -41,14 +41,18 @@ def active_user(connection: Connection, user_id: UUID) -> None:
             .first()
         )
         if row and row["disabled_at"] is not None:
-            raise IngestionError("unauthenticated", "The session is invalid or expired.", 401)
+            raise IngestionError(
+                "unauthenticated", "Your session has ended. Please sign in again.", 401
+            )
     if (
         connection.execute(
             select(s.users.c.id).where(s.users.c.id == user_id).with_for_update()
         ).first()
         is None
     ):
-        raise IngestionError("unauthenticated", "The session is invalid or expired.", 401)
+        raise IngestionError(
+            "unauthenticated", "Your session has ended. Please sign in again.", 401
+        )
 
 
 def active_session(connection: Connection, user_id: UUID, session_hash: str, now: datetime) -> None:
@@ -65,7 +69,9 @@ def active_session(connection: Connection, user_id: UUID, session_hash: str, now
         ).first()
         is None
     ):
-        raise IngestionError("unauthenticated", "The session is invalid or expired.", 401)
+        raise IngestionError(
+            "unauthenticated", "Your session has ended. Please sign in again.", 401
+        )
 
 
 def connection_table(provider: str) -> Any:

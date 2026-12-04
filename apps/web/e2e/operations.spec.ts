@@ -79,7 +79,7 @@ async function privateResourceDenied(
   expect(await response.json()).toEqual({
     error: {
       code: "not_found",
-      message: "The requested resource is unavailable.",
+      message: "We couldn't find that item, or you don't have access to it.",
     },
   });
 }

@@ -60,7 +60,9 @@ def password_input(value: str, *, new: bool = False) -> str:
 
 def authentication_failed() -> IngestionError:
     return IngestionError(
-        "authentication_failed", "Sign-in details are unavailable or incorrect.", 401
+        "authentication_failed",
+        "The email or password is incorrect, or the account is not active.",
+        401,
     )
 
 
@@ -78,6 +80,15 @@ class LocalAccount:
     password_hash: str = field(repr=False)
     password_changed_at: datetime
     disabled_at: datetime | None
+    email_verified_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class OutgoingEmail:
+    user_id: UUID
+    recipient: str
+    subject: str
+    body: str = field(repr=False)
 
 
 @dataclass(frozen=True)

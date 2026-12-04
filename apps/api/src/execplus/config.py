@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     smtp_sender: str = ""
     smtp_security: Literal["ssl", "starttls", "none"] = "ssl"
     smtp_ca_file: str = ""
+    email_verification: Literal["off", "notice", "required"] = "notice"
     vector_mode: Literal["disabled"] = "disabled"
     max_upload_bytes: int = Field(default=500 * 1024 * 1024, ge=1, le=2 * 1024**3 - 1)
     upload_chunk_bytes: int = Field(default=8 * 1024 * 1024, ge=64 * 1024, le=64 * 1024 * 1024)
@@ -219,6 +220,8 @@ class Settings(BaseSettings):
             + (() if self.smtp_security == "none" else (self.smtp_username, self.smtp_password))
         ):
             raise ValueError("SMTP delivery requires host, username, password and sender")
+        if self.email_verification == "required" and self.email_mode != "smtp":
+            raise ValueError("Required email verification needs EXECPLUS_EMAIL_MODE=smtp")
         if self.google_enabled:
             if not self.google_client_secret.strip():
                 raise ValueError("Google sign-in requires EXECPLUS_GOOGLE_CLIENT_SECRET")

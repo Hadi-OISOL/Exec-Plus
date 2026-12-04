@@ -25,6 +25,7 @@ def test_connector_upgrade_preserves_existing_rows(integration):
         "google_connections",
         "connector_connections",
         "account_reset_codes",
+        "account_email_verifications",
         "oauth_attempts",
         "external_identities",
         "upload_sessions",

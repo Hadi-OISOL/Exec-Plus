@@ -394,6 +394,7 @@ def test_empty_memory_migration_round_trip_preserves_0017_rows(integration):
                 "google_connections",
                 "connector_connections",
                 "account_reset_codes",
+                "account_email_verifications",
                 "external_identities",
                 "upload_sessions",
                 "user_storage_quotas",

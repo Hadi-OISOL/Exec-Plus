@@ -143,6 +143,7 @@ user_profiles = Table(
     Column("completed_at", DateTime(timezone=True)),
     Column("skipped_at", DateTime(timezone=True)),
     Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("resume_at", String(40)),
     CheckConstraint("version > 0", name="user_profile_version"),
 )
 invitations = Table(
@@ -169,6 +170,7 @@ local_accounts = Table(
     Column("password_hash", String(256), nullable=False),
     Column("password_changed_at", DateTime(timezone=True), nullable=False),
     Column("disabled_at", DateTime(timezone=True)),
+    Column("email_verified_at", DateTime(timezone=True)),
 )
 account_events = Table(
     "account_events",
@@ -185,6 +187,14 @@ account_reset_codes = Table(
     metadata,
     Column("user_id", Uuid, ForeignKey("users.id"), primary_key=True),
     Column("code_hash", String(64), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+account_email_verifications = Table(
+    "account_email_verifications",
+    metadata,
+    Column("user_id", Uuid, ForeignKey("users.id"), primary_key=True),
+    Column("code_hash", String(64), nullable=False, unique=True),
     Column("expires_at", DateTime(timezone=True), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
 )

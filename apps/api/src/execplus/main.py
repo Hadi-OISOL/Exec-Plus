@@ -261,7 +261,10 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
         return JSONResponse(
             status_code=404,
             content={
-                "error": {"code": "not_found", "message": "The requested resource is unavailable."}
+                "error": {
+                    "code": "not_found",
+                    "message": "We couldn't find that item, or you don't have access to it.",
+                }
             },
             headers={"Cache-Control": "no-store"},
         )
@@ -308,7 +311,13 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     ) -> JSONResponse:
         return JSONResponse(
             status_code=503,
-            content={"error": {"code": "provider_unavailable", "message": str(error)}},
+            content={
+                "error": {
+                    "code": "provider_unavailable",
+                    "message": "This part of Osalytix is busy or unavailable right now. "
+                    "Please try again in a moment.",
+                }
+            },
             headers={"Cache-Control": "no-store"},
         )
 
@@ -331,7 +340,8 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             content={
                 "error": {
                     "code": "invalid_request",
-                    "message": "Check the request fields and UUID identifiers.",
+                    "message": "Some details in this request are missing or in the "
+                    "wrong format. Check them and try again.",
                 }
             },
         )
