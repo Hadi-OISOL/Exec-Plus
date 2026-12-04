@@ -154,7 +154,7 @@ export function ChatsScreen() {
                     <ListItem
                       title={chat.title || "Untitled chat"}
                       hint={`${chat.dataset_name} · ${chat.filename}`}
-                      meta={`${chat.turn_count} ${chat.turn_count === 1 ? "QUESTION" : "QUESTIONS"} · ${when(chat.last_activity).toUpperCase()}`}
+                      meta={`${chat.turn_count} ${chat.turn_count === 1 ? "question" : "questions"} · ${when(chat.last_activity)}`}
                       onPress={() => open(chat)}
                     />
                     <View style={[s.row, { justifyContent: "flex-end", marginTop: -space(1) }]}>
@@ -174,7 +174,7 @@ export function ChatsScreen() {
             );
           })}
           {more ? <Button kind="secondary" label="Show older chats" onPress={() => load(chats[chats.length - 1])} style={{ marginTop: space(4) }} /> : null}
-          <Text style={[s.meta, { marginTop: space(4), textAlign: "center" }]}>ONLY YOU CAN SEE YOUR CHATS</Text>
+          <Text style={[s.meta, { marginTop: space(4), textAlign: "center" }]}>Only you can see your chats</Text>
         </View>
       )}
     </Screen>

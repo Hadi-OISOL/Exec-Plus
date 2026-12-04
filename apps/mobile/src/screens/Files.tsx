@@ -139,7 +139,7 @@ export function FilesScreen() {
               <View style={{ height: 8, width: `${progressFraction(sending.received, sending.size) * 100}%`, backgroundColor: color.primary }} />
             </View>
             <Text style={s.meta}>
-              {sending.phase === "processing" ? "UPLOADED. OSALYTIX IS READING THE FILE." : `${size(sending.received)} OF ${size(sending.size)} SENT`}
+              {sending.phase === "processing" ? "Uploaded. Osalytix is reading the file." : `${size(sending.received)} of ${size(sending.size)} sent`}
             </Text>
             {sending.phase === "uploading" ? <Button kind="ghost" label="Cancel upload" onPress={() => stopper.current?.abort()} /> : null}
           </Card>

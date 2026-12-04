@@ -195,7 +195,7 @@ function ForecastResult({ run, comparison, exportPath }: { run: Run; comparison?
   const calendar = result.regressors;
   return (
     <Receipt title={run.name} kicker="Saved forecast · private" stamp="Estimate" stampTone="saffron" footer={`Created ${when(run.created_at)}`}>
-      <Line label="Measure" value={`${run.request.aggregation.toUpperCase()} of ${run.request.metric}`} />
+      <Line label="Measure" value={`${run.request.aggregation.charAt(0).toUpperCase()}${run.request.aggregation.slice(1)} of ${run.request.metric}`} />
       <Line label="Unit" value={unit} />
       <Line label="Period" value={result.frequency} />
       <Line label="Method" value={words(result.method.id)} />
@@ -503,7 +503,7 @@ export function ForecastsScreen({ source }: { source: Source }) {
             </Card>
           ) : quick?.kind === "forecast" ? (
             <Card tone="field">
-              <Text style={{ color: color.onFieldMuted, fontWeight: "700", letterSpacing: 1.4, fontSize: 11 }}>READY TO FORECAST</Text>
+              <Text style={{ color: color.onFieldMuted, fontWeight: "600", fontSize: 14 }}>Ready to forecast</Text>
               <Text style={{ color: color.onField, fontSize: 15, lineHeight: 22, marginVertical: space(2) }}>{quick.message}</Text>
               <Button label={`Forecast ${(quick as Extract<Quick, { kind: "forecast" }>).metric}`} onPress={quickForecast} busy={!!pending} />
             </Card>

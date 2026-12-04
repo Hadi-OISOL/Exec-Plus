@@ -500,12 +500,12 @@ function Evidence({ lineage, title = "How this was calculated" }: { lineage: Lin
       <P muted>Model route: {lineage.model_route ?? "Structured query"}</P>
       {(lineage.receipt?.sources ?? []).map((src) => (
         <Text key={src.revision_id} style={s.meta} selectable>
-          SOURCE {src.revision_id}
-          {src.understanding_id ? ` · CONFIRMED MEANING ${src.understanding_id}` : " · PROFILE-BASED READING"}
+          Source {src.revision_id}
+          {src.understanding_id ? ` · confirmed meaning ${src.understanding_id}` : " · profile-based reading"}
         </Text>
       ))}
       <Text style={s.meta} selectable>
-        RECEIPT {lineage.query_id}
+        Receipt {lineage.query_id}
       </Text>
     </Disclosure>
   );
@@ -518,7 +518,7 @@ function FindingCard({ finding }: { finding: Finding }) {
       <Text style={{ ...font.heading, fontSize: 17, color: color.text }}>{finding.title}</Text>
       <P>{finding.summary}</P>
       <Text style={s.meta}>
-        {finding.strength ? `${finding.strength.toUpperCase()} · ` : ""}SCORE {finding.score} · {exact(finding.support)} ROWS
+        {finding.strength ? `${finding.strength.charAt(0).toUpperCase()}${finding.strength.slice(1)} · ` : ""}score {finding.score} · {exact(finding.support)} rows
       </Text>
       {bars ? <Bars rows={bars} /> : null}
       <Lines items={finding.notes} />
@@ -571,7 +571,7 @@ function PatternView({ result, onAsk }: { result: Patterns; onAsk: (q: string) =
             : "There is not enough data to measure patterns."}
       </P>
       {findings.map((f) => <FindingCard key={f.id} finding={f} />)}
-      {weak.length ? <Text style={[s.meta, { marginTop: space(3) }]}>WEAKER COMPARISONS, FOR CONTEXT ONLY</Text> : null}
+      {weak.length ? <Text style={[s.meta, { marginTop: space(3) }]}>Weaker comparisons, for context only</Text> : null}
       {weak.map((f) => <FindingCard key={f.id} finding={f} />)}
       <Lines items={result.limitations} />
       <P muted>Patterns are measured associations, not causes.</P>
@@ -588,7 +588,7 @@ function DiagramView({ diagram }: { diagram: Diagram }) {
       {diagram.row_meaning ? <P muted>Each row: {diagram.row_meaning}</P> : null}
       <Table columns={["Field", "Role", "Unit", "Meaning"]} rows={fields.map((n) => [n.label, n.role, n.currency || n.unit || null, n.meaning || null])} />
       <Text style={s.meta}>
-        SHOWING {diagram.shown_fields} OF {diagram.total_fields} FIELDS
+        Showing {diagram.shown_fields} of {diagram.total_fields} fields
       </Text>
       <Lines items={diagram.limitations} />
     </View>

@@ -71,3 +71,4 @@ Paths below start after `/api`. `{root}` = `/workspaces/{w}/datasets/{d}/uploads
 | Onboarding progress guide | `onboarding-guide.tsx` | `{ws}/onboarding-progress` | not on phone (website first-upload tour) |
 | Staff admin console, incidents, staff support queue | `admin-panel.tsx`, `incident-panel.tsx`, `support-panel.tsx` | `/admin/*` | added (staff only: workspaces, incidents and alert limits, plan assignment, support queue; per-workspace activity report missing) |
 | Light / dark theme switch | `theme-control.tsx` | none | added (System / Light / Dark on the Account page; contrast self-checked) |
+| Ultramarine & Signal look | `globals.css`, `site/` | none | added (new palette, kit, Bricolage headings, trace on answers; sentence-case labels) |

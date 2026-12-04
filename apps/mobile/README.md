@@ -43,5 +43,9 @@ npm run selfcheck        # node assert checks for pure helpers (dates, uploads, 
 npx expo export --platform ios --output-dir /tmp/mobile-export
 ```
 
-Colours live only in `src/palette-values.ts` (light and dark) and are read through `color` from
-`src/theme.ts`; kit styles live in `src/ui.tsx`. A restyle changes those two files.
+The look follows the "Ultramarine & Signal" direction (`docs/design/direction-2026-12.md`):
+white panels on an ultramarine field, signal yellow only for the key figure, and a thin trace
+linking each verified answer to its dataset, query and rows. Colours live only in
+`src/palette-values.ts` (light and dark) and are read through `color` from `src/theme.ts`; kit
+styles live in `src/ui.tsx`. Headings use Bricolage Grotesque (SIL OFL, `assets/fonts/`, loaded
+with `expo-font`); if the font cannot load the app falls back to the system bold face.

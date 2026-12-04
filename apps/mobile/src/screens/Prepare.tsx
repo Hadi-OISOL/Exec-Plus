@@ -214,7 +214,7 @@ export function PrepareScreen({ source }: { source: Source }) {
       ) : (
         <>
           <Card tone="field">
-            <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.4, color: color.onFieldMuted }}>YOUR ACTIVE DATA</Text>
+            <Text style={{ fontSize: 14, fontWeight: "600", color: color.onFieldMuted }}>Your active data</Text>
             <Text style={{ ...font.heading, fontSize: 24, color: color.onField, marginTop: space(1) }}>
               {active.profile.row_count} rows · {active.profile.column_count} columns
             </Text>
@@ -257,9 +257,9 @@ export function PrepareScreen({ source }: { source: Source }) {
                   {c.semantic_tags.length ? ` · ${c.semantic_tags.join(", ")}` : ""}
                 </Text>
                 <Text style={s.meta}>
-                  MISSING {c.missing} · CONFLICTS {c.type_conflicts} · BAD DATES {c.invalid_dates} · DISTINCT {c.distinct_count}
+                  Missing {c.missing} · conflicts {c.type_conflicts} · bad dates {c.invalid_dates} · distinct {c.distinct_count}
                 </Text>
-                {c.date_min ? <Text style={s.meta}>{c.date_min} TO {c.date_max}</Text> : null}
+                {c.date_min ? <Text style={s.meta}>{c.date_min} to {c.date_max}</Text> : null}
               </View>
             ))}
           </Disclosure>
@@ -335,7 +335,7 @@ export function PrepareScreen({ source }: { source: Source }) {
                 hint={`${revision.profile.row_count} rows · ${when(revision.created_at)}`}
                 right={
                   isActive ? (
-                    <Text style={[s.meta, { color: color.primaryText, fontWeight: "800" }]}>ACTIVE</Text>
+                    <Text style={[s.meta, { color: color.primaryText, fontWeight: "700" }]}>Active</Text>
                   ) : (
                     <Button
                       kind="ghost"
@@ -354,12 +354,12 @@ export function PrepareScreen({ source }: { source: Source }) {
             );
           })}
           <Disclosure title="Lineage details">
-            <Text style={s.meta}>ALGORITHM {active.algorithm}</Text>
+            <Text style={s.meta}>Algorithm {active.algorithm}</Text>
             <Text style={s.meta} selectable>
-              SOURCE SHA-256 {active.source_checksum}
+              Source SHA-256 {active.source_checksum}
             </Text>
             <Text style={s.meta} selectable>
-              OUTPUT SHA-256 {active.output_checksum}
+              Output SHA-256 {active.output_checksum}
             </Text>
             <Text style={[s.meta, { color: color.text }]} selectable>
               {JSON.stringify(active.recipe, null, 2)}

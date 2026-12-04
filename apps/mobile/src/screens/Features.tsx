@@ -151,7 +151,7 @@ export function ScenariosScreen({ source }: { source: Source }) {
         </>
       )}
       {result && shown && (
-        <Receipt title={shown.run.name} stamp="EXACT">
+        <Receipt title={shown.run.name} stamp="Exact">
           <P muted>
             {shown.current ? "Current data." : "Older data or meanings — run again for current data."} {exact(result.sample_count)} records.
           </P>
@@ -284,7 +284,7 @@ export function RecommendationsScreen({ source }: { source: Source }) {
         </>
       )}
       {result && shown && (
-        <Receipt title={shown.run.name} stamp={result.status === "feasible" ? "EXACT" : "NO FIT"}>
+        <Receipt title={shown.run.name} stamp={result.status === "feasible" ? "Exact" : "No fit"}>
           <P muted>{shown.current ? "Current data." : "Older data or meanings — run again for current data."}</P>
           {result.reason ? <P>{result.reason}</P> : null}
           <Text style={{ fontFamily: font.mono, color: color.text, marginTop: space(1) }}>
@@ -443,7 +443,7 @@ export function SupportScreen({ workspaceId }: { workspaceId: string }) {
           <P>{t.description}</P>
         </Card>
         {detail.events.filter((e) => e.body).map((e) => (
-          <Receipt key={e.id} title={e.actor_role === "staff" ? "Support" : "You"} stamp={words(e.status).toUpperCase()}>
+          <Receipt key={e.id} title={e.actor_role === "staff" ? "Support" : "You"} stamp={words(e.status)}>
             <P>{e.body}</P>
             <P muted>{new Date(e.created_at).toLocaleString()}</P>
           </Receipt>

@@ -319,7 +319,7 @@ export function RefreshScreen({ source }: { source: Source }) {
   return (
     <Screen kicker="Watch what changes" title="Refresh & alerts" onBack={nav.back}>
       <P muted>Keep a checked snapshot, follow your key measures and see the evidence behind each change.</P>
-      <Text style={s.meta}>1 STAGE A FILE · 2 VALIDATE & REVIEW · 3 ACTIVATE · 4 OBSERVE & NOTIFY</Text>
+      <Text style={s.meta}>1 Stage a file · 2 Validate & review · 3 Activate · 4 Observe & notify</Text>
       <Notice tone="error" text={error} />
       <Notice tone="success" text={message} />
 
@@ -401,9 +401,9 @@ export function RefreshScreen({ source }: { source: Source }) {
                 <View style={{ flex: 1 }}>
                   <Text style={s.listTitle}>{when(c.created_at)}</Text>
                   <Text style={s.meta}>
-                    {c.details.mode.toUpperCase()}
-                    {c.details.failure_code ? ` · ${human(c.details.failure_code).toUpperCase()}` : ""}
-                    {c.details.schema_changed ? " · SCHEMA CHANGED" : ""}
+                    {human(c.details.mode)}
+                    {c.details.failure_code ? ` · ${human(c.details.failure_code)}` : ""}
+                    {c.details.schema_changed ? " · schema changed" : ""}
                   </Text>
                 </View>
                 <Stamp label={human(c.status)} tone={c.status === "failed" ? "danger" : c.status === "activated" ? "field" : "saffron"} />
@@ -597,7 +597,7 @@ export function RefreshScreen({ source }: { source: Source }) {
                   <ListItem
                     key={r.id}
                     title={`${OPERATORS.find(([k]) => k === r.operator)?.[1] ?? human(r.operator)} ${exact(r.threshold)}`}
-                    meta={`${r.cooldown_minutes} MINUTE COOLDOWN`}
+                    meta={`${r.cooldown_minutes} minute cooldown`}
                     right={
                       <Button
                         kind="ghost"

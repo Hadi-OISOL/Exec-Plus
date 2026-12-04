@@ -52,7 +52,7 @@ export function Findings({ source, ask }: { source: Source; ask: Ask }) {
         </Text>
       </Card>
       {data.findings.map((f) => (
-        <Receipt key={f.id} title={f.title} stamp="EXACT">
+        <Receipt key={f.id} title={f.title} stamp="Exact">
           <P>{f.text}</P>
           <View style={[s.row, { marginTop: space(2) }]}>
             <Chip label="Ask this" onPress={() => ask(f.question)} />
@@ -81,12 +81,12 @@ export function Checks({ source }: { source: Source }) {
   );
   if (error) return <ErrorText text={error} />;
   if (!data) return <Loading label="Testing ideas against your rows…" />;
-  const label: Record<string, string> = { supported: "SUPPORTED", not_supported: "NOT SUPPORTED", inconclusive: "UNCLEAR" };
+  const label: Record<string, string> = { supported: "Supported", not_supported: "Not supported", inconclusive: "Unclear" };
   return (
     <>
       <P muted>Ideas about your data, each checked against the actual rows.</P>
       {data.items.map((item) => (
-        <Receipt key={item.id} title={item.statement} stamp={label[item.status] ?? item.status.toUpperCase()}>
+        <Receipt key={item.id} title={item.statement} stamp={label[item.status] ?? item.status.replace(/_/g, " ")}>
           <P>{item.finding}</P>
         </Receipt>
       ))}
@@ -129,7 +129,7 @@ export function Unusual({ source }: { source: Source }) {
         <P>{scan.summary || scan.message}</P>
       </Card>
       {(scan.findings ?? []).map((f, i) => (
-        <Receipt key={`${f.row}-${f.column}-${i}`} title={`${f.column}: ${exact(f.value)}`} stamp={f.direction === "high" ? "HIGH" : "LOW"}>
+        <Receipt key={`${f.row}-${f.column}-${i}`} title={`${f.column}: ${exact(f.value)}`} stamp={f.direction === "high" ? "High" : "Low"}>
           <P>{f.explanation}</P>
         </Receipt>
       ))}
@@ -164,7 +164,7 @@ export function Quality({ source }: { source: Source }) {
         <P muted>{problems.length ? `${problems.length} checks found something to review.` : "Every basic check passed."}</P>
       </Card>
       {data.findings.map((f, i) => (
-        <Receipt key={`${f.code}-${f.column}-${i}`} title={`${f.code.replace(/_/g, " ")}${f.column ? ` · ${f.column}` : ""}`} stamp={f.count ? `${f.count} FOUND` : "OK"}>
+        <Receipt key={`${f.code}-${f.column}-${i}`} title={`${f.code.replace(/_/g, " ")}${f.column ? ` · ${f.column}` : ""}`} stamp={f.count ? `${f.count} found` : "OK"}>
           <P muted>
             {f.count} of {f.denominator}. {f.message}
           </P>
@@ -260,7 +260,7 @@ export function Forecast({ source, onReview }: { source: Source; onReview: () =>
       {options.blockers.map((b) => <P key={b.code} muted>{b.message}</P>)}
       <ErrorText text={error} />
       {shown && (
-        <Receipt title={shown.name} stamp="ESTIMATE">
+        <Receipt title={shown.name} stamp="Estimate">
           <P muted>
             {shown.request.metric} · next {shown.request.horizon} {shown.request.frequency === "monthly" ? "months" : "days"} · method {shown.result?.method.id}
           </P>
@@ -330,7 +330,7 @@ export function About({ source, ask }: { source: Source; ask: Ask }) {
         {data.suggested_questions.map((q) => <Chip key={q.question} label={q.title} onPress={() => ask(q.question)} />)}
       </View>
       {data.follow_up && data.follow_up.questions.length > 0 && (
-        <Receipt title="A few questions about this data" stamp={data.follow_up.status === "completed" ? "ANSWERED" : undefined}>
+        <Receipt title="A few questions about this data" stamp={data.follow_up.status === "completed" ? "Answered" : undefined}>
           {data.follow_up.questions.map((q) => {
             const value = typeof answers[q.id] === "string" ? (answers[q.id] as string) : "";
             const set = (v: string) => setAnswers({ ...answers, [q.id]: v });

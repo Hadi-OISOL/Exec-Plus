@@ -176,7 +176,7 @@ function Sheets({ busy, act, intoNewFile }: Shared) {
                 <ListItem
                   key={t.id}
                   title={`${t.id === tab ? "✓ " : ""}${t.title}`}
-                  meta={`${exact(t.rows)} ROWS · ${exact(t.columns)} COLUMNS`}
+                  meta={`${exact(t.rows)} rows · ${exact(t.columns)} columns`}
                   onPress={() => setTab(t.id)}
                 />
               ))}
@@ -255,7 +255,7 @@ function Connectors({ busy, act, intoNewFile, setNotice }: Shared & { setNotice:
             {platform.connected ? <Stamp label="Connected" /> : null}
           </View>
           <P muted>{platform.description}</P>
-          {platform.connected ? <Text style={s.meta}>CONNECTED AS {platform.account.toUpperCase()}</Text> : null}
+          {platform.connected ? <Text style={s.meta}>Connected as {platform.account}</Text> : null}
           {!platform.connected ? (
             platform.kind === "credentials" ? (
               <Button kind="secondary" label={`Connect ${platform.label}`} disabled={busy} onPress={() => setForm({ id: platform.id, values: {} })} />
@@ -338,7 +338,7 @@ function Connectors({ busy, act, intoNewFile, setNotice }: Shared & { setNotice:
                 <ListItem
                   key={item.id}
                   title={item.container ? item.label : `Import ${item.label}`}
-                  meta={typeof item.rows === "number" ? `ABOUT ${exact(item.rows)} ROWS` : undefined}
+                  meta={typeof item.rows === "number" ? `About ${exact(item.rows)} rows` : undefined}
                   onPress={() =>
                     item.container
                       ? act(() => list(platform, [...browsing.trail, { id: item.id, label: item.label }]))
@@ -493,7 +493,7 @@ function DatabaseSources({
         <Stamp label={r.status} tone={r.status === "failed" ? "danger" : r.status === "extracting" ? "saffron" : "field"} />
       </View>
       <Text style={s.meta}>
-        {r.selection.table.columns.length} FIELDS · {r.snapshot ? `${exact(r.snapshot.row_count)} ROWS · READ ${r.snapshot.extracted_at.slice(0, 19).replace("T", " ")} UTC` : `${r.created_at.slice(0, 19).replace("T", " ")} UTC`}
+        {r.selection.table.columns.length} fields · {r.snapshot ? `${exact(r.snapshot.row_count)} rows · read ${r.snapshot.extracted_at.slice(0, 19).replace("T", " ")} UTC` : `${r.created_at.slice(0, 19).replace("T", " ")} UTC`}
       </Text>
       {r.status === "failed" ? <P muted>{FAILURES[r.failure_code ?? ""] ?? "Nothing new was published by this attempt. Check the source settings, then start a new attempt."}</P> : null}
       {r.status === "extracting" ? <P muted>Refresh this list to check again.</P> : null}
@@ -553,7 +553,7 @@ function DatabaseSources({
               : "This stages a full replacement. You review and activate it under Refresh & alerts."}
           </P>
           {feedVersion === null ? <P muted>To stage a refresh, set up refresh for this file first.</P> : null}
-          {chosen ? <Text style={s.meta}>COMPLETE SNAPSHOTS ONLY · UP TO {exact(chosen.max_rows)} ROWS · APPROVED FIELDS ONLY</Text> : null}
+          {chosen ? <Text style={s.meta}>Complete snapshots only · up to {exact(chosen.max_rows)} rows · approved fields only</Text> : null}
           {!result ? (
             <Button
               label={busy ? "Reading approved source…" : attempt ? "Retry same attempt" : mode === "refresh" ? "Stage source refresh" : "Import snapshot"}

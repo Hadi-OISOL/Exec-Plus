@@ -130,7 +130,7 @@ function Workspaces() {
           <ListItem
             key={w.id}
             title={w.name}
-            meta={`${w.active_seats}/${w.seat_limit} SEATS · ${w.uploads} UPLOADS · ${w.plan.id.toUpperCase()}`}
+            meta={`${w.active_seats}/${w.seat_limit} seats · ${w.uploads} uploads · ${w.plan.id}`}
             onPress={() =>
               api<Detail>(`/admin/workspaces/${w.id}`)
                 .then(setDetail)
@@ -430,7 +430,7 @@ function SupportQueue() {
             </View>
             {e.body ? <P>{e.body}</P> : null}
             <Text style={s.meta}>
-              {human(e.kind).toUpperCase()} · {e.priority.toUpperCase()} · {when(e.created_at).toUpperCase()}
+              {human(e.kind)} · {e.priority} · {when(e.created_at)}
             </Text>
           </View>
         ))}
@@ -490,7 +490,7 @@ function SupportQueue() {
           <ListItem
             key={t.id}
             title={t.subject}
-            meta={`${human(t.status).toUpperCase()} · ${t.priority.toUpperCase()} · ${when(t.updated_at).toUpperCase()}`}
+            meta={`${human(t.status)} · ${t.priority} · ${when(t.updated_at)}`}
             onPress={() => act(() => api<TicketDetail>(path(t)))}
           />
         ))

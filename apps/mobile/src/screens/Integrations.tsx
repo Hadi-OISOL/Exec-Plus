@@ -6,7 +6,7 @@ import { Share, Text, View } from "react-native";
 import { api, SITE } from "../api";
 import { useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Button, Choice, Disclosure, Empty, Field, ListItem, Loading, Notice, P, Pick, Receipt, Screen, Toggle, why } from "../ui";
+import { Button, Choice, Disclosure, Empty, Field, ListItem, Loading, Notice, P, Pick, Receipt, s, Screen, Toggle, why } from "../ui";
 
 type Key = { id: string; name: string; operations: string[]; expires_at: string; revoked_at: string | null };
 type Grant = { id: string; host_origin: string; expires_at: string; session_expires_at: string | null; revoked_at: string | null };
@@ -176,7 +176,7 @@ export function IntegrationsScreen() {
               key={k.id}
               title={k.name}
               hint={k.operations.map((op) => OPERATIONS.find(([id]) => id === op)?.[1] ?? op).join(" · ")}
-              meta={k.revoked_at ? "REVOKED" : `EXPIRES ${utc(k.expires_at)}`}
+              meta={k.revoked_at ? "Revoked" : `Expires ${utc(k.expires_at)}`}
               right={
                 k.revoked_at ? undefined : (
                   <Button kind="ghost" label="Revoke" disabled={busy} onPress={() => action(() => api(`${root}/integrations/keys/${k.id}`, { method: "DELETE" }))} />
@@ -230,7 +230,7 @@ export function IntegrationsScreen() {
             <ListItem
               key={g.id}
               title={g.host_origin}
-              meta={g.revoked_at ? "REVOKED" : `EXPIRES ${utc(g.session_expires_at ?? g.expires_at)}`}
+              meta={g.revoked_at ? "Revoked" : `Expires ${utc(g.session_expires_at ?? g.expires_at)}`}
               right={
                 g.revoked_at ? undefined : (
                   <Button kind="ghost" label="Revoke" disabled={busy} onPress={() => action(() => api(`${root}/integrations/embeds/${g.id}`, { method: "DELETE" }))} />
@@ -274,7 +274,7 @@ export function IntegrationsScreen() {
           {hooks?.subscriptions.map((h) => (
             <View key={h.id} style={{ gap: space(1), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.border }}>
               <Text style={{ fontSize: 15, fontWeight: "600", color: color.text }}>{h.destination}</Text>
-              <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>{h.revoked_at ? "REVOKED" : h.event_types.join(" · ")}</Text>
+              <Text style={s.meta}>{h.revoked_at ? "Revoked" : h.event_types.join(" · ")}</Text>
               {!h.revoked_at ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space(2) }}>
                   <Button kind="ghost" label="Deliveries" disabled={busy} onPress={() => action(async () => setDeliveries(await api<Delivery[]>(`${root}/integrations/webhooks/${h.id}/deliveries`)))} />

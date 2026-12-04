@@ -128,10 +128,10 @@ function Artifacts({ root }: { root: string }) {
           <Text style={{ fontWeight: "700", color: color.text }}>{words(a.reference.kind)}</Text>
           <Text style={s.muted}>{a.name}</Text>
           <Text style={[s.p, { fontSize: 14 }]}>Supported: {a.capabilities.join(", ") || "None"}.</Text>
-          <Text style={s.meta}>METHOD {a.method_version} · {a.availability.toUpperCase()}</Text>
+          <Text style={s.meta}>Method {a.method_version} · {a.availability}</Text>
           {a.checksum ? (
             <Text style={s.meta} selectable>
-              {a.checksum_scope.toUpperCase()} {a.checksum}
+              {a.checksum_scope} {a.checksum}
             </Text>
           ) : null}
           {a.limitations.map((l) => (

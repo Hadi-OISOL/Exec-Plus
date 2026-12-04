@@ -23,6 +23,7 @@ import {
   Stamp,
   Toggle,
   why,
+  s,
 } from "../ui";
 
 type Workspace = { id: string; name: string; seat_limit: number };
@@ -103,7 +104,7 @@ export function WorkspacesScreen() {
             <ListItem
               key={w.id}
               title={w.name}
-              meta={`${w.seat_limit} SEATS${w.id === wid ? " · OPEN NOW" : ""}`}
+              meta={`${w.seat_limit} seats${w.id === wid ? " · open now" : ""}`}
               onPress={w.id === wid ? undefined : () => nav.switchWorkspace(w.id)}
               right={w.id === wid ? <Stamp label="Open" /> : undefined}
             />
@@ -153,7 +154,7 @@ export function WorkspacesScreen() {
                 <ListItem
                   key={m.user_id}
                   title={m.email}
-                  meta={m.role.toUpperCase()}
+                  meta={m.role}
                   right={
                     manager && m.role !== "owner" && (role === "owner" || m.role !== "admin") ? (
                       <Button
@@ -348,9 +349,9 @@ function PolicyEditor({ root }: { root: string }) {
             return (
               <Card key={grant.user_id}>
                 <Text style={[{ ...font.heading, fontSize: 18, color: color.text }]}>{label}</Text>
-                <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>
-                  {grant.columns === null ? "ALL FIELDS" : `${grant.columns.length} FIELDS`} ·{" "}
-                  {grant.conditions.length ? `${grant.conditions.length} ROW CONDITION${grant.conditions.length === 1 ? "" : "S"}` : "ALL ROWS"}
+                <Text style={s.meta}>
+                  {grant.columns === null ? "All fields" : `${grant.columns.length} fields`} ·{" "}
+                  {grant.conditions.length ? `${grant.conditions.length} row condition${grant.conditions.length === 1 ? "" : "s"}` : "all rows"}
                 </Text>
                 <Toggle
                   label="Share all fields"

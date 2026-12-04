@@ -122,7 +122,7 @@ function BreakdownView({ breakdown, root, filters }: { breakdown: Breakdown; roo
         <>
           <Table columns={rows.columns} rows={rows.rows} />
           <Text style={[s.meta, { marginTop: space(2) }]}>
-            {rows.rows.length} OF {exact(rows.matched_records ?? rows.records_analyzed)} MATCHING RECORDS SHOWN
+            {rows.rows.length} of {exact(rows.matched_records ?? rows.records_analyzed)} matching records shown
           </Text>
         </>
       ) : null}
@@ -199,8 +199,8 @@ export function BuilderScreen({ source }: { source: Source }) {
         {dashboard ? <SaveControl root={root} kind="dashboard" payload={{ filters, template_id: applied || null }} name="dashboard configuration" /> : null}
       </Disclosure>
       <Text style={s.meta}>
-        VIEWING {filters.length ? filters.map((f) => `${f.column} = ${String(f.value)}`).join(", ").toUpperCase() : "ALL SOURCE ROWS"}
-        {applied ? ` · ${templateName(applied).toUpperCase()}` : ""}
+        Viewing {filters.length ? filters.map((f) => `${f.column} = ${String(f.value)}`).join(", ") : "all source rows"}
+        {applied ? ` · ${templateName(applied)}` : ""}
       </Text>
       <Notice text={error} tone="error" />
       <Notice text={note} tone="success" />

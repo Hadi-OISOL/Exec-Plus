@@ -139,7 +139,7 @@ export function FileQuestions({ brief, root, title, onDone }: { brief: Brief; ro
       <Screen kicker="Last step" title="Review before saving" onBack={() => { setPhase("asking"); setIndex(cards.length - 1); }}>
         <P>{Object.keys(answers).length} of {cards.length} questions answered.</P>
         {rest.length > 0 && (
-          <Receipt title="The other columns" stamp="CHECK">
+          <Receipt title="The other columns" stamp="Check">
             {rest.map((c) => (
               <Text key={c.name} style={{ color: color.text, marginBottom: space(1.5), lineHeight: 20 }}>
                 <Text style={{ fontFamily: font.mono, fontWeight: "700" }}>{c.name}</Text>
@@ -168,8 +168,8 @@ export function FileQuestions({ brief, root, title, onDone }: { brief: Brief; ro
       title="One small question at a time."
       right={<Button kind="ghost" label="Skip for now" onPress={() => onDone(false)} style={{ minHeight: 32 }} />}
     >
-      <Text style={{ fontFamily: font.mono, color: color.primaryText, fontSize: 12 }}>
-        QUESTION {index + 1} OF {cards.length}
+      <Text style={{ color: color.primaryText, fontSize: 14, fontWeight: "600" }}>
+        Question {index + 1} of {cards.length}
       </Text>
       <View style={{ height: 6, backgroundColor: color.surfaceSunken, borderRadius: 3 }}>
         <View style={{ height: 6, width: `${((index + 1) / cards.length) * 100}%`, backgroundColor: color.primary, borderRadius: 3 }} />

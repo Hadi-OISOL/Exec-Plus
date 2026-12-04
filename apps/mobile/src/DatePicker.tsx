@@ -78,8 +78,8 @@ export function DatePicker({
           </View>
           <View style={{ flexDirection: "row" }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             {WEEKDAYS.map((d) => (
-              <Text key={d} style={{ width: `${100 / 7}%`, textAlign: "center", fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>
-                {d.slice(0, 2).toUpperCase()}
+              <Text key={d} style={{ width: `${100 / 7}%`, textAlign: "center", fontSize: 12, fontWeight: "600", color: color.textMuted }}>
+                {d.slice(0, 2)}
               </Text>
             ))}
           </View>

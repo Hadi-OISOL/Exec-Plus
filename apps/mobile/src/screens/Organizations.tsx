@@ -92,7 +92,7 @@ export function OrganizationsScreen() {
                 <ListItem
                   key={d.workspace_id}
                   title={d.name}
-                  meta={d.workspace_id === wid ? "OPEN NOW" : undefined}
+                  meta={d.workspace_id === wid ? "Open now" : undefined}
                   onPress={d.workspace_id === wid ? undefined : () => nav.switchWorkspace(d.workspace_id)}
                 />
               ))}
@@ -224,7 +224,7 @@ function Consolidations({ organizations }: { organizations: Organization[] }) {
           <ListItem
             key={w.id}
             title={w.name}
-            meta={w.current ? "CURRENT" : "HISTORICAL"}
+            meta={w.current ? "Current" : "Historical"}
             onPress={() => work(async () => setOpen(await api<Worksheet>(`${root}/${w.id}`)))}
           />
         ))

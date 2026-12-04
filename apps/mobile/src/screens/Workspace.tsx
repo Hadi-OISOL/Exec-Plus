@@ -156,7 +156,7 @@ export function AuditScreen() {
       {events?.length === 0 ? <Empty title="Nothing here yet." text="No visible events match these filters." /> : null}
       <P muted>Times use your phone's time zone. Other people's private actions stay private.</P>
       {events?.map((e) => (
-        <ListItem key={e.id} title={e.action.replace(/[._]/g, " ")} hint={`${e.resource_type} · ${e.resource_id}`} meta={`${when(e.created_at)} · ACTOR ${e.actor_id.slice(0, 8)}`} />
+        <ListItem key={e.id} title={e.action.replace(/[._]/g, " ")} hint={`${e.resource_type} · ${e.resource_id}`} meta={`${when(e.created_at)} · actor ${e.actor_id.slice(0, 8)}`} />
       ))}
       {next ? <Button kind="secondary" label="Show older activity" onPress={() => load(next)} busy={busy} /> : null}
     </Screen>

@@ -156,7 +156,7 @@ export function SecurityScreen() {
             <Disclosure title="Recent account activity">
               {events.length ? null : <P muted>No account activity yet.</P>}
               {events.map((e) => (
-                <ListItem key={e.id} title={e.action.replace(/\./g, " ")} meta={when(e.created_at).toUpperCase()} />
+                <ListItem key={e.id} title={e.action.replace(/\./g, " ")} meta={when(e.created_at)} />
               ))}
             </Disclosure>
           ) : null}

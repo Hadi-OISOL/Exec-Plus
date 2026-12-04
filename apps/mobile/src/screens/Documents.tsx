@@ -96,7 +96,7 @@ export function DocumentsScreen({ source }: { source: Source }) {
           </Text>
           {citations[p.chunk_id] !== undefined ? (
             <View style={{ marginTop: space(3), borderLeftWidth: 3, borderLeftColor: color.primaryText, paddingLeft: space(3) }}>
-              <Text style={s.meta}>CHECKED SOURCE PASSAGE</Text>
+              <Text style={s.meta}>Checked source passage</Text>
               <Text style={s.p} selectable>
                 {citations[p.chunk_id]}
               </Text>
@@ -113,7 +113,7 @@ export function DocumentsScreen({ source }: { source: Source }) {
       ) : !documents.length ? (
         <Empty title="No documents yet" text="Add a policy, a glossary or notes so answers can quote them." />
       ) : (
-        documents.map((d) => <ListItem key={d.id} title={d.name} meta={d.shared ? "WORKSPACE" : "PRIVATE"} />)
+        documents.map((d) => <ListItem key={d.id} title={d.name} meta={d.shared ? "Workspace" : "Private"} />)
       )}
     </Screen>
   );

@@ -52,7 +52,7 @@ export function AccountScreen() {
         </Card>
       )}
       {usage && (
-        <Receipt title={`${PLAN[usage.assignment.plan_key] ?? usage.assignment.plan_key} plan`} stamp="THIS MONTH">
+        <Receipt title={`${PLAN[usage.assignment.plan_key] ?? usage.assignment.plan_key} plan`} stamp="This month">
           {Object.entries(usage.allowances)
             .filter(([key]) => LABEL[key])
             .map(([key, a]) => (

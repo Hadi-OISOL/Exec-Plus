@@ -134,7 +134,7 @@ export function StudyResult({ value, workspacePath }: { value: Result; workspace
       footer={`${exact(value.sample_count)} matching records · unit ${value.unit}`}
     >
       <P>{value.version.question}</P>
-      <Text style={[s.meta, { marginTop: space(1) }]}>SOURCE UPLOADED {when(value.version.evidence.source_uploaded_at).toUpperCase()}</Text>
+      <Text style={[s.meta, { marginTop: space(1) }]}>Source uploaded {when(value.version.evidence.source_uploaded_at)}</Text>
       {component === "card" ? (
         <View style={{ marginTop: space(3) }}>
           <Figure value={rows[0]?.[rows[0].length - 1] ?? "No matching values"} unit={value.unit} />
@@ -338,7 +338,7 @@ export function StudiesScreen({ source }: { source: Source }) {
           <ListItem
             title={item.name}
             hint={item.versions[item.versions.length - 1]?.question}
-            meta={`${item.versions.length} VERSION${item.versions.length === 1 ? "" : "S"} · ${item.shared ? "WORKSPACE" : "PRIVATE"}`}
+            meta={`${item.versions.length} version${item.versions.length === 1 ? "" : "s"} · ${item.shared ? "workspace" : "private"}`}
             right={<Stamp label={item.shared ? "Shared" : "Private"} tone="muted" />}
           />
           <View style={s.row}>
@@ -460,7 +460,7 @@ export function StudiesScreen({ source }: { source: Source }) {
         <View key={item.id} style={{ gap: space(1) }}>
           <ListItem
             title={item.name}
-            meta={`${item.pins.length}/6 PINS · VERSION ${item.version} · ${item.shared ? "WORKSPACE" : "PRIVATE"}`}
+            meta={`${item.pins.length}/6 pins · version ${item.version} · ${item.shared ? "workspace" : "private"}`}
             onPress={busy ? undefined : () => action(async () => setBoard(await api(`${workspacePath}/study-boards/${item.id}`)))}
           />
           {item.owner_id === me ? (

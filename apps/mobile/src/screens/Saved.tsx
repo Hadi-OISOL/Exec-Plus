@@ -99,8 +99,8 @@ export function AnswerBody({ value, title }: { value: SavedAnswer; title: string
       <Lines items={value.citations ? value.limitations : undefined} />
       {value.lineage ? (
         <Text style={s.meta}>
-          RECEIPT {value.lineage.query_id}
-          {value.records_analyzed !== undefined ? ` · ${exact(value.records_analyzed)} SOURCE RECORDS` : ""}
+          Receipt {value.lineage.query_id}
+          {value.records_analyzed !== undefined ? ` · ${exact(value.records_analyzed)} source records` : ""}
         </Text>
       ) : null}
     </View>
@@ -204,7 +204,7 @@ export function SavedScreen({ source }: { source: Source }) {
                 <ListItem
                   title={item.name}
                   hint={item.description || (item.kind === "analysis" ? "A saved calculation with its original source evidence." : "A saved configuration to run on the current data.")}
-                  meta={`${(item.kind === "analysis" ? "answer" : item.kind).toUpperCase()} · ${item.shared ? "WORKSPACE" : "PRIVATE"}${item.created_at ? " · " + when(item.created_at).toUpperCase() : ""}`}
+                  meta={`${item.kind === "analysis" ? "Answer" : `${item.kind[0].toUpperCase()}${item.kind.slice(1)}`} · ${item.shared ? "workspace" : "private"}${item.created_at ? " · " + when(item.created_at) : ""}`}
                   onPress={opening ? undefined : () => open(item)}
                 />
                 <View style={[s.row, { paddingVertical: space(2) }]}>
