@@ -91,7 +91,7 @@ function RawTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
           ))}
         </View>
         {rows.map((row, i) => (
-          <View key={i} style={[s.tr, i % 2 === 1 && { backgroundColor: "#f8f0dc" }]}>
+          <View key={i} style={[s.tr, i % 2 === 1 && { backgroundColor: color.zebra }]}>
             {row.map((cell, j) => (
               <Text key={j} style={[s.td, !cell && { color: color.muted }]} numberOfLines={2} selectable>
                 {cell || "(missing)"}
@@ -215,7 +215,7 @@ export function PrepareScreen({ source }: { source: Source }) {
         <>
           <Card tone="field">
             <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.4, color: color.mint }}>YOUR ACTIVE DATA</Text>
-            <Text style={{ fontFamily: font.serif, fontSize: 24, color: color.paper, marginTop: space(1) }}>
+            <Text style={{ fontFamily: font.serif, fontSize: 24, color: color.onField, marginTop: space(1) }}>
               {active.profile.row_count} rows · {active.profile.column_count} columns
             </Text>
             <Text style={{ color: color.mint, lineHeight: 20, marginTop: space(1) }}>

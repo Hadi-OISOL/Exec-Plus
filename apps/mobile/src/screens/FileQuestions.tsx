@@ -171,7 +171,7 @@ export function FileQuestions({ brief, root, title, onDone }: { brief: Brief; ro
       <Text style={{ fontFamily: font.mono, color: color.saffronInk, fontSize: 12 }}>
         QUESTION {index + 1} OF {cards.length}
       </Text>
-      <View style={{ height: 6, backgroundColor: "#e5dabf", borderRadius: 3 }}>
+      <View style={{ height: 6, backgroundColor: color.track, borderRadius: 3 }}>
         <View style={{ height: 6, width: `${((index + 1) / cards.length) * 100}%`, backgroundColor: color.saffron, borderRadius: 3 }} />
       </View>
       <H>{card.title}</H>

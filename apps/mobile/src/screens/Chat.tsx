@@ -277,7 +277,7 @@ function Question({ text }: { text: string }) {
       style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: color.field, borderRadius: 18, borderBottomRightRadius: 4, paddingVertical: space(3), paddingHorizontal: space(4) }}
       accessibilityLabel={`You asked: ${text}`}
     >
-      <Text style={{ color: color.paper, fontSize: 15, lineHeight: 21 }}>{text}</Text>
+      <Text style={{ color: color.onField, fontSize: 15, lineHeight: 21 }}>{text}</Text>
     </View>
   );
 }
@@ -311,7 +311,7 @@ function Evidence({ lineage, title = "How this was calculated" }: { lineage: Lin
       <Line label="Calculation" value={lineage.aggregation} />
       {lineage.grouping?.length ? <Line label="Grouped by" value={lineage.grouping.join(", ")} /> : null}
       <P muted>{lineage.filters.length ? `Filters: ${lineage.filters.join("; ")}` : "All source records included."}</P>
-      <Text selectable style={{ fontFamily: font.mono, fontSize: 11, color: color.ink, backgroundColor: "#f1e7cf", padding: space(2), borderRadius: 6 }}>
+      <Text selectable style={{ fontFamily: font.mono, fontSize: 11, color: color.ink, backgroundColor: color.pressed, padding: space(2), borderRadius: 6 }}>
         {lineage.sql}
       </Text>
       <P muted>Model route: {lineage.model_route ?? "Structured query"}</P>

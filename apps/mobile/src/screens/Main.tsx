@@ -118,12 +118,12 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
             gap: space(1.5),
             borderRadius: 22,
             paddingHorizontal: space(3),
-            backgroundColor: pressed ? color.fieldSoft : "rgba(255,255,255,0.06)",
+            backgroundColor: pressed ? color.fieldSoft : color.glow,
           })}
         >
           <View style={{ alignItems: "center", flexShrink: 1 }}>
             <Text style={{ color: color.mint, fontFamily: font.mono, fontSize: 9, letterSpacing: 1.4 }}>{source ? "FILE" : "OSALYTIX"}</Text>
-            <Text style={{ color: color.paper, fontFamily: font.serif, fontSize: 17 }} numberOfLines={1}>
+            <Text style={{ color: color.onField, fontFamily: font.serif, fontSize: 17 }} numberOfLines={1}>
               {source?.datasetName ?? "No file yet"}
             </Text>
           </View>
@@ -165,7 +165,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
 
       <Drawer open={drawer} onClose={() => setDrawer(false)}>
         <View style={{ paddingHorizontal: space(5), paddingTop: insets.top + space(4), paddingBottom: space(3) }}>
-          <Text style={{ color: color.paper, fontSize: 20, fontWeight: "700" }}>
+          <Text style={{ color: color.onField, fontSize: 20, fontWeight: "700" }}>
             <Text style={{ color: color.saffron, fontFamily: font.serif, fontSize: 24 }}>O</Text> Osalytix
           </Text>
           {me ? (
@@ -243,7 +243,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
       </Drawer>
 
       <Modal visible={picker} transparent animationType="slide" onRequestClose={() => setPicker(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)" }} onPress={() => setPicker(false)} accessibilityLabel="Close" />
+        <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={() => setPicker(false)} accessibilityLabel="Close" />
         <View style={{ backgroundColor: color.paper, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space(5), paddingBottom: insets.bottom + space(5), maxHeight: "70%" }}>
           <Text style={{ fontFamily: font.serif, fontSize: 22, color: color.ink, marginBottom: space(3) }}>Choose a file</Text>
           <ScrollView>
@@ -275,7 +275,7 @@ function IconButton({ label, glyph, onPress }: { label: string; glyph: string; o
       hitSlop={8}
       style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? color.fieldSoft : "transparent" })}
     >
-      <Text style={{ color: color.paper, fontSize: 22 }}>{glyph}</Text>
+      <Text style={{ color: color.onField, fontSize: 22 }}>{glyph}</Text>
     </Pressable>
   );
 }
@@ -296,7 +296,7 @@ function Drawer({ open, onClose, children }: { open: boolean; onClose: () => voi
   if (!shown) return null;
   return (
     <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}>
-      <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }} onPress={onClose} accessibilityLabel="Close menu" />
+      <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={onClose} accessibilityLabel="Close menu" />
       <Animated.View style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: size, backgroundColor: color.field, transform: [{ translateX: x }] }}>
         {children}
       </Animated.View>
@@ -330,10 +330,10 @@ function DrawerItem({ label, hint, active, glyph, onPress }: { label: string; hi
         borderRadius: 12,
         borderLeftWidth: 3,
         borderLeftColor: active ? color.saffron : "transparent",
-        backgroundColor: active ? color.fieldSoft : pressed ? "rgba(255,255,255,0.07)" : "transparent",
+        backgroundColor: active ? color.fieldSoft : pressed ? color.glow : "transparent",
       })}
     >
-      <Text style={{ color: color.paper, fontSize: 15, fontWeight: active ? "700" : "500" }} numberOfLines={1}>
+      <Text style={{ color: color.onField, fontSize: 15, fontWeight: active ? "700" : "500" }} numberOfLines={1}>
         {glyph ? <Text style={{ color: color.saffron }}>{glyph}  </Text> : null}
         {label}
       </Text>

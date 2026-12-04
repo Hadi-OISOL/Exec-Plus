@@ -95,7 +95,7 @@ export function FilesScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
         <Card style={{ backgroundColor: color.field, borderColor: color.field }}>
-          <Text style={{ color: color.paper, fontFamily: font.serif, fontSize: 20 }}>Bring a file. Ask anything.</Text>
+          <Text style={{ color: color.onField, fontFamily: font.serif, fontSize: 20 }}>Bring a file. Ask anything.</Text>
           <Text style={{ color: color.mint, marginTop: space(1), marginBottom: space(4), lineHeight: 20 }}>
             CSV, Excel, JSON, Parquet and more, up to 500 MB. Every answer is calculated from your file.
           </Text>

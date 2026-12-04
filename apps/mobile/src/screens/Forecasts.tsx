@@ -503,7 +503,7 @@ export function ForecastsScreen({ source }: { source: Source }) {
           ) : quick?.kind === "forecast" ? (
             <Card tone="field">
               <Text style={{ color: color.mint, fontWeight: "700", letterSpacing: 1.4, fontSize: 11 }}>READY TO FORECAST</Text>
-              <Text style={{ color: color.paper, fontSize: 15, lineHeight: 22, marginVertical: space(2) }}>{quick.message}</Text>
+              <Text style={{ color: color.onField, fontSize: 15, lineHeight: 22, marginVertical: space(2) }}>{quick.message}</Text>
               <Button label={`Forecast ${(quick as Extract<Quick, { kind: "forecast" }>).metric}`} onPress={quickForecast} busy={!!pending} />
             </Card>
           ) : quick ? (

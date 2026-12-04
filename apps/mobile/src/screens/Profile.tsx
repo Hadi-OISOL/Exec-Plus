@@ -4,7 +4,7 @@ What it does: Loads the live 18-question profile, shows one skippable question a
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { api } from "../api";
-import { space } from "../theme";
+import { color, space } from "../theme";
 import { Button, Chip, ErrorText, Field, H, Loading, P, Screen, s } from "../ui";
 
 type Question = { id: string; prompt: string; kind: "text" | "single" | "multi"; options: string[]; hint: string };
@@ -72,8 +72,8 @@ export function ProfileScreen({ onDone }: { onDone: () => void }) {
       title="Let's get to know you."
       right={<Button kind="ghost" label="Skip all" onPress={() => finish("skipped")} style={{ minHeight: 32 }} />}
     >
-      <View style={{ height: 6, backgroundColor: "#e5dabf", borderRadius: 3 }}>
-        <View style={{ height: 6, width: `${((index + 1) / questions.length) * 100}%`, backgroundColor: "#ff9f1c", borderRadius: 3 }} />
+      <View style={{ height: 6, backgroundColor: color.track, borderRadius: 3 }}>
+        <View style={{ height: 6, width: `${((index + 1) / questions.length) * 100}%`, backgroundColor: color.saffron, borderRadius: 3 }} />
       </View>
       <H>{q.prompt}</H>
       {q.hint ? <P muted>{q.hint}</P> : null}
