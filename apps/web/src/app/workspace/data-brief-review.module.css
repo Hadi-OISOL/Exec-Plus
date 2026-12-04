@@ -13,7 +13,7 @@ What it does: Reuses the workspace colour tokens so the cards match the surround
   border-radius: 18px;
   box-shadow: 0 12px 40px var(--shadow-ink);
 }
-.eyebrow { display: block; color: var(--color-primary-text); font-size: 12px; font-weight: 700; letter-spacing: .08em; margin-bottom: 10px; }
+.eyebrow { display: block; color: var(--color-primary-text); font-size: 12px; font-weight: 700; letter-spacing: 0; margin-bottom: 10px; }
 .header {
   display: flex;
   align-items: flex-start;

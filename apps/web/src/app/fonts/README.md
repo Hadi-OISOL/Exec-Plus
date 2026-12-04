@@ -18,12 +18,14 @@ downloaded October 13, 2026; distributed under the accompanying OFL.txt.
 Font SHA256: 3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6.
 It is no longer loaded by the application and can be deleted with its license.
 
-# Fraunces and IBM Plex Mono (public site only)
+# Bricolage Grotesque (display) and IBM Plex Mono (code)
 
-Added November 1, 2026 for the public landing/auth/onboarding pages; loaded by
-`src/app/site/site-tokens.css` via `@font-face`, never by the workspace.
+Bricolage Grotesque added December 4, 2026 for the "Ultramarine & Signal" direction
+(`docs/design/direction-2026-12.md`); loaded by `next/font/local` in `layout.tsx` as
+`--font-display-face`. Fraunces was removed with the receipt direction.
 
-- `FrauncesVariable.woff2` (Undercase Type release 1.000, axes SOFT/WONK/opsz/wght)
-  SHA256: 25e420d8c154303e08322ea77f08997c4aade75653ef18425772ada5abacd0ce — `Fraunces-LICENSE.txt` (SIL OFL 1.1)
-- `IBMPlexMono-Regular.woff2` (IBM `@ibm/plex-mono` 1.1.0)
+- `BricolageGrotesque-Variable.woff2` (`@fontsource-variable/bricolage-grotesque` 5.3.0,
+  latin subset, axes wght 200–800, wdth 75–100, opsz 12–96)
+  SHA256: a756882d8a7802ebd4663b4544a62ebedafc7227c1c159ab95eea61393af3f8e — `BricolageGrotesque-LICENSE.txt` (SIL OFL 1.1)
+- `IBMPlexMono-Regular.woff2` (IBM `@ibm/plex-mono` 1.1.0), loaded by `globals.css` for query and code text
   SHA256: 49ce58b41a0e1cb921c0f58d9a5b8b96a2cc21437c7066f3ba4f24873076d131 — `IBMPlexMono-LICENSE.txt` (SIL OFL 1.1)

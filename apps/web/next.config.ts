@@ -29,6 +29,7 @@ const nextConfig = (phase: string): NextConfig => ({
     return [
       { source: "/", headers: unframed },
       { source: "/workspace/:path*", headers: unframed },
+      ...["/login", "/signup", "/reset", "/privacy", "/terms", "/security"].map(source => ({ source, headers: unframed })),
       { source: "/embed/:path*", headers: shared },
     ];
   },

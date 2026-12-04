@@ -24,8 +24,8 @@
 .meaningPrompt p { margin: 6px 0 0; color: var(--color-text-secondary); line-height: 1.6; font-size: 13px; }
 .meaningPrompt button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
 .sectionHeading { margin: 28px 0 16px; }
-.sectionHeading > span { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); }
-.sectionHeading h3 { margin: 8px 0; font-family: var(--font-display, Georgia, serif); font-size: 24px; font-weight: 500; text-wrap: balance; }
+.sectionHeading > span { font-family: var(--font-product); font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--color-text-muted); }
+.sectionHeading h3 { margin: 8px 0; font-family: var(--font-display); font-size: 24px; font-weight: 680; text-wrap: balance; }
 .sectionHeading p { margin: 0; max-width: 76ch; color: var(--color-text-secondary); line-height: 1.6; font-size: 14px; }
 .checks { border-left: 3px solid var(--color-success); }
 

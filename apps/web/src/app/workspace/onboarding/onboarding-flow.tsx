@@ -1,13 +1,13 @@
 /* Use case: Greets a new person with a short, skippable questionnaire before the workspace opens.
-What it does: Asks one question per screen on a paper card over the green field, slides each screen in, keeps drafts across Back/Skip, saves a draft with the next
-question after each step so a reopened flow resumes there, saves once more on finish or "Skip for now", and hands the saved profile back to the workspace. */
+What it does: Asks one question per screen on a white card over the ultramarine field, slides each screen in, lets every question be skipped, saves a draft with the next
+question after each step so a reopened flow resumes there on any device, saves once more on finish or "Skip for now", and hands the saved profile back to the workspace. */
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { ApiRequest } from "../profile-panel";
-import { hasAnswer, profilePayload, progressLabel, resumeStep, toggleChoice } from "./onboarding-values";
+import { profilePayload, progressLabel, resumeStep, toggleChoice } from "./onboarding-values";
 import type { Answer, ProfileView, Question } from "./onboarding-values";
-import "../../site/site-tokens.css";
+import { BrandMark } from "../../site/chrome";
 import styles from "./onboarding-flow.module.css";
 
 const check = <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -54,12 +54,17 @@ export function OnboardingFlow({ request, initial, onDone }: { request: ApiReque
     if (step + 1 < questions.length) { setStep(step + 1); saveDraft(questions[step + 1].id); }
     else void save("completed");
   }
+  function skipQuestion() {
+    if (!question) return;
+    if (question.id === "preferred_name") setName(""); else setAnswers(current => ({ ...current, [question.id]: question.kind === "multi" ? [] : "" }));
+    next();
+  }
   function submit(event: FormEvent) { event.preventDefault(); if (!busy) next(); }
   const setAnswer = (id: string, value: Answer) => setAnswers(current => ({ ...current, [id]: value }));
 
   return <main className={styles.screen} aria-label="Getting to know you">
     <form className={styles.card} onSubmit={submit}>
-      <div className={styles.brand}><span aria-hidden="true">O</span><span>Osalytix</span></div>
+      <div className={styles.brand}><BrandMark /><span>Osalytix</span></div>
       <div key={step} className={styles.slide}>
       {step === -1 && <>
         <h1 ref={heading} tabIndex={-1}>Hi! To give you better answers, let&apos;s get to know you.</h1>
@@ -92,7 +97,7 @@ export function OnboardingFlow({ request, initial, onDone }: { request: ApiReque
         <div className={styles.actions}>
           <button type="button" disabled={busy} onClick={() => setStep(step - 1)}>Back</button>
           <button type="button" className={styles.quiet} disabled={busy} onClick={() => void save("skipped")}>Skip for now</button>
-          {!(question.id === "preferred_name" ? name.trim() : hasAnswer(answers[question.id])) && step + 1 < questions.length && <button type="button" className={styles.quiet} disabled={busy} onClick={next}>Skip this question</button>}
+          <button type="button" className={styles.quiet} disabled={busy} onClick={skipQuestion}>Skip this question</button>
           <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Saving…" : step + 1 < questions.length ? "Continue" : "Finish"}</button>
         </div>
       </>}

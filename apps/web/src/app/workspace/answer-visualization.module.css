@@ -26,9 +26,9 @@ What it does: Provides a responsive chart canvas, exact tables and keyboard-visi
 .header h3 {
   margin: 0;
   color: var(--color-text);
-  font-family: var(--font-display, Georgia, serif);
+  font-family: var(--font-display);
   font-size: 23px;
-  font-weight: 500;
+  font-weight: 680;
   line-height: 1.25;
   letter-spacing: -.02em;
   overflow-wrap: anywhere;
@@ -40,7 +40,7 @@ What it does: Provides a responsive chart canvas, exact tables and keyboard-visi
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.eyebrow { display: block; margin-bottom: 9px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; letter-spacing: .08em; color: var(--chart-muted); }
+.eyebrow { display: block; margin-bottom: 9px; font-family: var(--font-product); font-size: 11.5px; font-weight: 400; letter-spacing: 0; color: var(--chart-muted); }
 .actions {
   display: flex;
   align-items: center;
@@ -136,9 +136,9 @@ What it does: Provides a responsive chart canvas, exact tables and keyboard-visi
   display: block;
   margin-top: 6px;
   color: var(--chart-ink);
-  font-family: var(--font-display, Georgia, serif);
+  font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 680;
   font-variant-numeric: tabular-nums;
 }
 .readout > div > span { font-size: 12px; }
@@ -166,7 +166,7 @@ What it does: Provides a responsive chart canvas, exact tables and keyboard-visi
 .tableScroll table {
   border-collapse: collapse;
   width: 100%;
-  font-family: var(--font-mono);
+  font-family: var(--font-product);
   font-variant-numeric: tabular-nums;
   font-size: 12px;
 }

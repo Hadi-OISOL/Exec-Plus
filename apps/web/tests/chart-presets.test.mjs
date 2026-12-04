@@ -176,4 +176,6 @@ test("preset colours follow the shared chart tokens while preserving exact rows,
   assert.equal(themed.axisLabel.formatter, formatter);
   assert.deepEqual(themed.data, option.data);
   assert.equal(option.axisLabel.color, "#53625f");
+  const bars = chartTheme({ data: [{ name: "#176b57", value: 3, itemStyle: { color: "#176c64" } }, { value: -1, itemStyle: { color: "#a56730" } }] }, tokens);
+  assert.deepEqual(bars.data.map(point => [point.name, point.value, point.itemStyle.color]), [["#176b57", 3, "#2a78d6"], [undefined, -1, "#eb6834"]]);
 });

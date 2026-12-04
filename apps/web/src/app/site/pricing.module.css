@@ -1,0 +1,22 @@
+/* Use case: Styles the public plans section.
+What it does: Sets three plan columns with tabular prices, one highlighted plan, the allowance checklist and the Enterprise line; stacks the plans on narrow screens. */
+
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+.plan { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 28px; border-radius: 20px; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-border), 0 1px 2px rgb(14 19 48 / 6%); }
+.featured { box-shadow: 0 0 0 2px var(--color-primary), 0 24px 48px -28px rgb(55 48 217 / 55%); }
+.plan h3 { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.headline { margin: 0; color: var(--color-text-secondary); font-size: 15px; }
+.price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0; }
+.price strong { font-family: var(--font-display); font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.price span { color: var(--color-text-muted); font-size: 14px; font-weight: 500; }
+.action { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--color-border-strong); color: var(--color-text); font-weight: 650; text-decoration: none; transition-property: background-color, box-shadow, transform; transition-duration: 140ms; }
+.action:hover { background: var(--color-surface-hover); text-decoration: none; }
+.action:active { transform: scale(0.98); }
+.featured .action { background: var(--color-primary); box-shadow: none; color: var(--color-on-primary); }
+.featured .action:hover { background: var(--color-primary-hover); }
+.limits { display: grid; gap: 8px; margin: 8px 0 0; padding: 18px 0 0; list-style: none; border-top: 1px solid var(--color-border); font-size: 14px; font-variant-numeric: tabular-nums; }
+.limits li { position: relative; padding-left: 24px; color: var(--color-text-secondary); }
+.limits li::before { content: ""; position: absolute; left: 2px; top: 0.4em; width: 12px; height: 7px; border-left: 2px solid var(--color-success); border-bottom: 2px solid var(--color-success); transform: rotate(-45deg); }
+.enterprise { margin: 24px 0 0; color: var(--color-text-secondary); }
+.enterprise strong { color: var(--color-text); }
+@media (max-width: 960px) { .plans { grid-template-columns: minmax(0, 1fr); max-width: 520px; } }

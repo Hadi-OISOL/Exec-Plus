@@ -235,7 +235,8 @@ test("bundled chart engines navigate every returned row without changing the cal
     await trend.getByRole("button", { name, exact: true }).click();
     await expect(trend.locator(`[data-chart-template="${template}"] svg`)).toBeVisible();
     if (name === "Bars") {
-      const previewBar = trend.locator('svg path[fill="#176c64"]').nth(2);
+      const barFill = await trend.evaluate(element => { const probe = document.createElement("span"); probe.style.color = "var(--chart-1)"; element.appendChild(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; });
+      const previewBar = trend.locator(`svg path[fill="${barFill}"]`).nth(2);
       await previewBar.hover();
       await expect(trend.getByLabel("Exact chart detail for Date trend").locator("strong").last()).not.toHaveText("1");
       await expect(trend.getByLabel("Inspect returned row for Date trend")).toHaveValue("0");
