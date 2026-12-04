@@ -1,12 +1,18 @@
 /* Use case: The phone app's account page.
-What it does: Shows who is signed in, the workspace plan and usage from the live API, lets the user redo the profile questions, open the website and sign out. */
+What it does: Shows who is signed in, the workspace plan and usage from the live API, lets the user pick system/light/dark, redo the profile questions, open the website and sign out. */
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { api, SITE } from "../api";
-import { useNav } from "../nav";
+import { SchemeContext, useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Button, Card, ErrorText, H, Loading, P, Receipt, Screen } from "../ui";
+import { Button, Card, Choice, ErrorText, H, Loading, P, Receipt, Screen } from "../ui";
+
+const SCHEMES = [
+  ["system", "System"],
+  ["light", "Light"],
+  ["dark", "Dark"],
+] as const;
 
 type Me = { email: string; display_name: string };
 type Usage = { assignment: { plan_key: string; ends_at: string }; allowances: Record<string, { limit: number | null; used: number; state: string }> };
@@ -24,6 +30,7 @@ const LABEL: Record<string, string> = {
 
 export function AccountScreen() {
   const nav = useNav();
+  const scheme = useContext(SchemeContext);
   const [me, setMe] = useState<Me | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [error, setError] = useState("");
@@ -40,18 +47,18 @@ export function AccountScreen() {
         <Loading label="Loading account" />
       ) : (
         <Card>
-          <Text style={{ fontFamily: font.serif, fontSize: 19, color: color.ink }}>{me.display_name}</Text>
-          <Text style={{ color: color.muted, marginTop: 2 }}>{me.email}</Text>
+          <Text style={{ ...font.heading, fontSize: 19, color: color.text }}>{me.display_name}</Text>
+          <Text style={{ color: color.textMuted, marginTop: 2 }}>{me.email}</Text>
         </Card>
       )}
       {usage && (
-        <Receipt title={`${PLAN[usage.assignment.plan_key] ?? usage.assignment.plan_key} plan`} stamp="THIS MONTH">
+        <Receipt title={`${PLAN[usage.assignment.plan_key] ?? usage.assignment.plan_key} plan`} stamp="This month">
           {Object.entries(usage.allowances)
             .filter(([key]) => LABEL[key])
             .map(([key, a]) => (
               <View key={key} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: space(1) }}>
-                <Text style={{ color: color.ink }}>{LABEL[key]}</Text>
-                <Text style={{ fontFamily: font.mono, color: a.state === "ok" ? color.ink : color.danger }}>
+                <Text style={{ color: color.text }}>{LABEL[key]}</Text>
+                <Text style={{ fontFamily: font.mono, color: a.state === "ok" ? color.text : color.danger }}>
                   {a.used} / {a.limit ?? "∞"}
                 </Text>
               </View>
@@ -59,9 +66,12 @@ export function AccountScreen() {
         </Receipt>
       )}
       <H>Settings</H>
+      <Choice label="Appearance" options={SCHEMES} value={scheme.choice} onChange={scheme.setChoice} />
       <Button kind="secondary" label="Redo the get-to-know-you questions" onPress={() => nav.push({ name: "profile" })} />
       <Button kind="secondary" label="Open Osalytix on the web" onPress={() => Linking.openURL(SITE)} />
-      <P muted>Forecasts, what-if scenarios, exports, connectors and team settings are on the website for now.</P>
+      <Button kind="secondary" label="Sign-in & security" onPress={() => nav.push({ name: "security" })} />
+      <Button kind="secondary" label="Workspaces & access" onPress={() => nav.push({ name: "workspaces" })} />
+      <Button kind="secondary" label="Usage & retention" onPress={() => nav.push({ name: "usage" })} />
       <Button label="Sign out" onPress={nav.signOut} />
     </Screen>
   );

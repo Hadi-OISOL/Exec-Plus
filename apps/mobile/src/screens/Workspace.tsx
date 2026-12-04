@@ -1,12 +1,13 @@
 /* Use case: Workspace pages of the phone app: private memory and activity history.
-What it does: Shows and edits the user's private agent memory, and lists recent audited actions in the workspace from the live API. */
+What it does: Shows and edits the user's private agent memory, and lists and filters audited workspace actions page by page from the live API. */
 
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { api } from "../api";
 import { useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Button, Card, Chip, ErrorText, Field, H, Loading, P, Screen, s } from "../ui";
+import { DatePicker } from "../DatePicker";
+import { Button, Card, Chip, Disclosure, Empty, ErrorText, Field, ListItem, Loading, P, Screen, s, when, why } from "../ui";
 
 type Memory = {
   version: number;
@@ -87,7 +88,7 @@ export function MemoryScreen() {
           {memory.profile.preferred_name ? (
             <Card>
               <Text style={s.muted}>Name Osalytix uses</Text>
-              <Text style={{ fontFamily: font.serif, fontSize: 20, color: color.ink }}>{memory.profile.preferred_name}</Text>
+              <Text style={{ ...font.heading, fontSize: 20, color: color.text }}>{memory.profile.preferred_name}</Text>
             </Card>
           ) : null}
           <Button kind="secondary" label="Redo the get-to-know-you questions" onPress={() => nav.push({ name: "profile" })} />
@@ -98,33 +99,66 @@ export function MemoryScreen() {
   );
 }
 
-type Event = { id: string; action: string; resource_type: string; created_at: string };
+type Event = { id: string; actor_id: string; action: string; resource_type: string; resource_id: string; created_at: string };
+type Page = { events: Event[]; next_cursor: string | null };
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function AuditScreen() {
   const nav = useNav();
   const [events, setEvents] = useState<Event[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [action, setAction] = useState("");
+  const [resource, setResource] = useState("");
+  const [from, setFrom] = useState("");
+  const [through, setThrough] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  async function load(cursor?: string) {
+    if ((from && !DAY.test(from)) || (through && !DAY.test(through))) return setError("Write dates as YYYY-MM-DD.");
+    const params = new URLSearchParams({ limit: "25" });
+    if (search.trim()) params.set("q", search.trim());
+    if (action.trim()) params.set("action", action.trim());
+    if (resource.trim()) params.set("resource_type", resource.trim());
+    if (from) params.set("since", `${from}T00:00:00Z`);
+    if (through) params.set("until", `${through}T23:59:59.999999Z`);
+    if (cursor) params.set("cursor", cursor);
+    setBusy(true);
+    setError("");
+    try {
+      const page = await api<Page>(`/workspaces/${nav.workspaceId}/audit-history?${params}`);
+      setEvents((old) => (cursor && old ? [...old, ...page.events] : page.events));
+      setNext(page.next_cursor);
+    } catch (cause) {
+      setError(why(cause, "Could not load activity."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   useEffect(() => {
-    api<{ events: Event[] }>(`/workspaces/${nav.workspaceId}/audit-history`)
-      .then((r) => setEvents(r.events))
-      .catch((e) => setError(e.message));
+    load();
   }, [nav.workspaceId]);
 
   return (
     <Screen kicker="Workspace" title="Activity history" onBack={nav.back}>
+      <Disclosure title="Filter activity">
+        <Field label="Search" value={search} onChangeText={setSearch} placeholder="Action, resource type or ID" maxLength={80} autoCapitalize="none" />
+        <Field label="Action" value={action} onChangeText={setAction} placeholder="e.g. upload.created" maxLength={50} autoCapitalize="none" />
+        <Field label="Resource type" value={resource} onChangeText={setResource} placeholder="e.g. upload" maxLength={30} autoCapitalize="none" />
+        <DatePicker label="From" value={from} max={through || undefined} onChange={setFrom} />
+        <DatePicker label="Through" value={through} min={from || undefined} onChange={setThrough} />
+        <Button label="Apply filters" onPress={() => load()} busy={busy} />
+      </Disclosure>
       <ErrorText text={error} />
-      {!events && !error ? <Loading label="Loading activity" /> : null}
-      {events?.length === 0 ? <P muted>No activity yet.</P> : null}
-      {events && <H>Latest {events.length} actions</H>}
+      {!events && !error ? <Loading label="Loading activity…" /> : null}
+      {events?.length === 0 ? <Empty title="Nothing here yet." text="No visible events match these filters." /> : null}
+      <P muted>Times use your phone's time zone. Other people's private actions stay private.</P>
       {events?.map((e) => (
-        <View key={e.id} style={{ paddingVertical: space(2.5), borderBottomWidth: 1, borderBottomColor: color.line }}>
-          <Text style={{ color: color.ink, fontWeight: "600" }}>{e.action.replace(/[._]/g, " ")}</Text>
-          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted }}>
-            {e.resource_type} · {new Date(e.created_at).toLocaleString()}
-          </Text>
-        </View>
+        <ListItem key={e.id} title={e.action.replace(/[._]/g, " ")} hint={`${e.resource_type} · ${e.resource_id}`} meta={`${when(e.created_at)} · actor ${e.actor_id.slice(0, 8)}`} />
       ))}
+      {next ? <Button kind="secondary" label="Show older activity" onPress={() => load(next)} busy={busy} /> : null}
     </Screen>
   );
 }

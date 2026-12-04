@@ -1,11 +1,9 @@
-/* Use case: Website-only Osalytix features brought to the phone app: what-if scenarios, budget recommendations, team, support and PDF export.
-What it does: Calls the live decision-analysis, members/invitations, support-ticket and answer PDF routes and shows the server's exact results. */
+/* Use case: Website-only Osalytix features brought to the phone app: what-if scenarios, budget recommendations, team and support.
+What it does: Calls the live decision-analysis, members/invitations and support-ticket routes and shows the server's exact results. */
 
-import { File, Paths } from "expo-file-system";
-import * as Sharing from "expo-sharing";
 import { useEffect, useState } from "react";
 import { Share, Text, View } from "react-native";
-import { SITE, api, loadToken, rootOf, Source } from "../api";
+import { SITE, api, rootOf, Source } from "../api";
 import { useNav } from "../nav";
 import { color, font, space } from "../theme";
 import { Bars, Button, Card, Chip, ErrorText, Field, H, Loading, P, Receipt, Screen, Table, exact, s } from "../ui";
@@ -153,7 +151,7 @@ export function ScenariosScreen({ source }: { source: Source }) {
         </>
       )}
       {result && shown && (
-        <Receipt title={shown.run.name} stamp="EXACT">
+        <Receipt title={shown.run.name} stamp="Exact">
           <P muted>
             {shown.current ? "Current data." : "Older data or meanings — run again for current data."} {exact(result.sample_count)} records.
           </P>
@@ -286,10 +284,10 @@ export function RecommendationsScreen({ source }: { source: Source }) {
         </>
       )}
       {result && shown && (
-        <Receipt title={shown.run.name} stamp={result.status === "feasible" ? "EXACT" : "NO FIT"}>
+        <Receipt title={shown.run.name} stamp={result.status === "feasible" ? "Exact" : "No fit"}>
           <P muted>{shown.current ? "Current data." : "Older data or meanings — run again for current data."}</P>
           {result.reason ? <P>{result.reason}</P> : null}
-          <Text style={{ fontFamily: font.mono, color: color.ink, marginTop: space(1) }}>
+          <Text style={{ fontFamily: font.mono, color: color.text, marginTop: space(1) }}>
             Cost {exact(result.cost)} · benefit {exact(result.benefit)}
             {result.unused_budget !== undefined ? ` · unused ${exact(result.unused_budget)}` : ""}
           </Text>
@@ -353,9 +351,9 @@ export function TeamScreen({ workspaceId }: { workspaceId: string }) {
       {!members && !error ? <Loading label="Loading your team…" /> : null}
       {members && <H>Members ({members.length})</H>}
       {members?.map((m) => (
-        <View key={m.user_id} style={{ paddingVertical: space(2.5), borderBottomWidth: 1, borderBottomColor: color.line }}>
-          <Text style={{ color: color.ink, fontWeight: "600" }}>{m.email}</Text>
-          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted }}>{m.role}</Text>
+        <View key={m.user_id} style={{ paddingVertical: space(2.5), borderBottomWidth: 1, borderBottomColor: color.border }}>
+          <Text style={{ color: color.text, fontWeight: "600" }}>{m.email}</Text>
+          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>{m.role}</Text>
         </View>
       ))}
       <H>Invite someone</H>
@@ -380,8 +378,8 @@ export function TeamScreen({ workspaceId }: { workspaceId: string }) {
       {invitations.length ? <H>Invitations</H> : null}
       {invitations.map((i) => (
         <Card key={i.id}>
-          <Text style={{ color: color.ink, fontWeight: "600" }}>{i.email}</Text>
-          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.muted }}>
+          <Text style={{ color: color.text, fontWeight: "600" }}>{i.email}</Text>
+          <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>
             {i.role} · {i.status === "pending" && !active(i) ? "expired" : i.status} · until {new Date(i.expires_at).toLocaleDateString()}
           </Text>
           {active(i) ? (
@@ -445,7 +443,7 @@ export function SupportScreen({ workspaceId }: { workspaceId: string }) {
           <P>{t.description}</P>
         </Card>
         {detail.events.filter((e) => e.body).map((e) => (
-          <Receipt key={e.id} title={e.actor_role === "staff" ? "Support" : "You"} stamp={words(e.status).toUpperCase()}>
+          <Receipt key={e.id} title={e.actor_role === "staff" ? "Support" : "You"} stamp={words(e.status)}>
             <P>{e.body}</P>
             <P muted>{new Date(e.created_at).toLocaleString()}</P>
           </Receipt>
@@ -514,37 +512,5 @@ export function SupportScreen({ workspaceId }: { workspaceId: string }) {
         />
       ))}
     </Screen>
-  );
-}
-
-export function ExportButton({ workspaceId, threadId, turnId }: { workspaceId: string; threadId: string; turnId: string }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  async function download() {
-    setBusy(true);
-    setError("");
-    try {
-      const token = await loadToken();
-      if (!token) throw new Error("Please sign in again.");
-      const file = await File.downloadFileAsync(
-        `${SITE}/api/workspaces/${workspaceId}/threads/${threadId}/turns/${turnId}/export.pdf`,
-        new File(Paths.cache, `osalytix-answer-${turnId}.pdf`),
-        { headers: { Authorization: `Bearer ${token}`, Origin: SITE, Accept: "application/pdf" }, idempotent: true },
-      );
-      if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing is not available on this device.");
-      await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf", dialogTitle: "Osalytix answer" });
-    } catch (cause) {
-      setError(why(cause, "This answer could not be downloaded. Please try again."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <View style={{ gap: space(1) }}>
-      <Button kind="ghost" label="Save as PDF" onPress={download} busy={busy} />
-      <ErrorText text={error} />
-    </View>
   );
 }

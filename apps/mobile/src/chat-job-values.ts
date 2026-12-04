@@ -1,0 +1,74 @@
+/* Use case: The phone app's contract for background chat answers (conversation jobs), shared with the website.
+What it does: Names server-owned job stages in plain words, tells finished jobs apart, merges ordered activity events and keeps only real recorded steps, without inventing progress. */
+
+export type ConversationJob = {
+  id: string;
+  thread_id: string;
+  turn_id: string;
+  status: string;
+  updated_at: string;
+  current_stage: string | null;
+  cancel_requested: boolean;
+  failure_code?: string | null;
+};
+
+export type JobEvent = { sequence: number; stage: string; status: string; created_at: string };
+
+const stages: Record<string, string> = {
+  queued: "Waiting for a worker",
+  authorizing: "Checking access",
+  checking_source: "Checking the selected source",
+  planning: "Interpreting your question",
+  validating_plan: "Validating the analysis plan",
+  executing_query: "Running a read-only calculation",
+  retrieving_documents: "Finding supporting document passages",
+  verifying_evidence: "Verifying the answer and its sources",
+  finished: "Finishing the request",
+};
+
+const eventLabels: Record<string, string> = { started: "Started", completed: "Done", failed: "Failed", cancelled: "Cancelled" };
+
+export function stageLabel(stage: string | null): string {
+  return stage && Object.hasOwn(stages, stage) ? stages[stage] : "Waiting for a recorded activity update";
+}
+
+export function isTerminalJob(job: ConversationJob): boolean {
+  return ["succeeded", "failed", "cancelled", "expired"].includes(job.status);
+}
+
+export function jobHeadline(job: ConversationJob): string {
+  if (job.status === "succeeded") return "Request completed";
+  if (job.status === "failed") return "Request failed";
+  if (job.status === "cancelled") return "Request cancelled";
+  if (job.status === "expired") return "Request expired";
+  if (job.cancel_requested || job.status === "cancelling") return "Stopping — waiting for the worker to confirm";
+  if (job.status === "queued") return stages.queued;
+  return stageLabel(job.current_stage);
+}
+
+export function mergeJobEvents(previous: JobEvent[], incoming: JobEvent[]): JobEvent[] {
+  const bySequence = new Map(previous.map((event) => [event.sequence, event]));
+  for (const event of incoming) if (!bySequence.has(event.sequence)) bySequence.set(event.sequence, event);
+  return [...bySequence.values()].sort((a, b) => a.sequence - b.sequence);
+}
+
+export function activityStages(events: JobEvent[]): JobEvent[] {
+  const latest = new Map<string, JobEvent>();
+  for (const event of [...events].sort((a, b) => a.sequence - b.sequence))
+    if (Object.hasOwn(stages, event.stage) && Object.hasOwn(eventLabels, event.status)) latest.set(event.stage, event);
+  return [...latest.values()];
+}
+
+export function eventStatusLabel(status: string): string {
+  return Object.hasOwn(eventLabels, status) ? eventLabels[status] : "Status unavailable";
+}
+
+export function keepNewer(previous: ConversationJob | null, incoming: ConversationJob): ConversationJob {
+  if (!previous || previous.id !== incoming.id) return incoming;
+  if (isTerminalJob(previous) || Date.parse(previous.updated_at) > Date.parse(incoming.updated_at)) return previous;
+  return previous.cancel_requested ? { ...incoming, cancel_requested: true } : incoming;
+}
+
+export function jobsUnavailable(status: number): boolean {
+  return status === 404 || status === 405 || status === 501 || status === 503;
+}

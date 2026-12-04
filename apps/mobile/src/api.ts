@@ -1,7 +1,9 @@
 /* Use case: Connects the Osalytix phone app to the live Osalytix API on the VPS.
 What it does: Keeps the session token in secure storage and sends authenticated JSON or file requests, turning API errors into readable messages. */
 
+import { File, Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
+import * as Sharing from "expo-sharing";
 
 export const SITE = "https://syntelio.173-208-151-137.sslip.io";
 export const API = `${SITE}/api`;
@@ -9,9 +11,15 @@ const TOKEN_KEY = "osalytix.session";
 let token: string | null = null;
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
   }
+}
+
+let unverified: (() => void) | null = null;
+
+export function onEmailUnverified(listener: (() => void) | null) {
+  unverified = listener;
 }
 
 export async function loadToken() {
@@ -36,12 +44,14 @@ function messageOf(body: unknown, status: number) {
 
 export async function api<T = any>(
   path: string,
-  options: { method?: string; body?: unknown; raw?: Blob; contentType?: string } = {},
+  options: { method?: string; body?: unknown; raw?: Blob; form?: FormData; contentType?: string } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Origin: SITE, Accept: "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   let body: BodyInit | undefined;
-  if (options.raw) {
+  if (options.form) {
+    body = options.form;
+  } else if (options.raw) {
     body = options.raw;
     headers["Content-Type"] = options.contentType ?? "application/octet-stream";
   } else if (options.body !== undefined) {
@@ -55,7 +65,11 @@ export async function api<T = any>(
   });
   const text = await response.text();
   const parsed = text ? safeJson(text) : null;
-  if (!response.ok) throw new ApiError(messageOf(parsed, response.status), response.status);
+  if (!response.ok) {
+    const code = (parsed as { error?: { code?: unknown } } | null)?.error?.code;
+    if (response.status === 403 && code === "email_not_verified") unverified?.();
+    throw new ApiError(messageOf(parsed, response.status), response.status, typeof code === "string" ? code : undefined);
+  }
   return parsed as T;
 }
 
@@ -96,6 +110,25 @@ export async function listFiles(workspaceId: string): Promise<Source[]> {
   );
   return lists.flat().sort((a, b) => b.upload.created_at.localeCompare(a.upload.created_at));
 }
+
+export async function downloadAndShare(path: string, filename: string, mimeType: string) {
+  const current = await loadToken();
+  if (!current) throw new Error("Please sign in again.");
+  const file = await File.downloadFileAsync(API + path, new File(Paths.cache, filename.replace(/[^\w.-]+/g, "-")), {
+    headers: { Authorization: `Bearer ${current}`, Origin: SITE, Accept: mimeType },
+    idempotent: true,
+  });
+  if (!(await Sharing.isAvailableAsync())) throw new Error("Sharing is not available on this device.");
+  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: filename });
+}
+
+export const MIME = {
+  pdf: "application/pdf",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  csv: "text/csv",
+  png: "image/png",
+  zip: "application/zip",
+} as const;
 
 export const rootOf = (s: Source) =>
   `/workspaces/${s.workspaceId}/datasets/${s.datasetId}/uploads/${s.upload.id}`;

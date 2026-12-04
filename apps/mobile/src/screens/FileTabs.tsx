@@ -4,8 +4,9 @@ What it does: Loads findings, hypothesis checks, unusual values, data quality, f
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { api, rootOf, Source } from "../api";
+import { useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Bars, Button, Card, Chip, ErrorText, Field, H, Loading, P, Receipt, Table, exact, s, short } from "../ui";
+import { Bars, Button, Card, Chip, Disclosure, ErrorText, Field, H, Line, Loading, Notice, P, Pick, Receipt, Table, exact, s, why } from "../ui";
 
 type Ask = (question: string) => void;
 
@@ -46,12 +47,12 @@ export function Findings({ source, ask }: { source: Source; ask: Ask }) {
     <>
       <Card>
         <P>{data.summary}</P>
-        <Text style={{ fontFamily: font.mono, color: color.saffronInk, fontSize: 12, marginTop: space(2) }}>
+        <Text style={{ fontFamily: font.mono, color: color.primaryText, fontSize: 12, marginTop: space(2) }}>
           {data.shape.rows} rows · {data.shape.columns} columns · {data.shape.metrics} measures · {data.shape.dimensions} categories
         </Text>
       </Card>
       {data.findings.map((f) => (
-        <Receipt key={f.id} title={f.title} stamp="EXACT">
+        <Receipt key={f.id} title={f.title} stamp="Exact">
           <P>{f.text}</P>
           <View style={[s.row, { marginTop: space(2) }]}>
             <Chip label="Ask this" onPress={() => ask(f.question)} />
@@ -80,12 +81,12 @@ export function Checks({ source }: { source: Source }) {
   );
   if (error) return <ErrorText text={error} />;
   if (!data) return <Loading label="Testing ideas against your rows…" />;
-  const label: Record<string, string> = { supported: "SUPPORTED", not_supported: "NOT SUPPORTED", inconclusive: "UNCLEAR" };
+  const label: Record<string, string> = { supported: "Supported", not_supported: "Not supported", inconclusive: "Unclear" };
   return (
     <>
       <P muted>Ideas about your data, each checked against the actual rows.</P>
       {data.items.map((item) => (
-        <Receipt key={item.id} title={item.statement} stamp={label[item.status] ?? item.status.toUpperCase()}>
+        <Receipt key={item.id} title={item.statement} stamp={label[item.status] ?? item.status.replace(/_/g, " ")}>
           <P>{item.finding}</P>
         </Receipt>
       ))}
@@ -103,6 +104,7 @@ export function Unusual({ source }: { source: Source }) {
     limitations: string[];
     message?: string;
   };
+  const nav = useNav();
   const [scan, setScan] = useState<Scan | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -127,7 +129,7 @@ export function Unusual({ source }: { source: Source }) {
         <P>{scan.summary || scan.message}</P>
       </Card>
       {(scan.findings ?? []).map((f, i) => (
-        <Receipt key={`${f.row}-${f.column}-${i}`} title={`${f.column}: ${exact(f.value)}`} stamp={f.direction === "high" ? "HIGH" : "LOW"}>
+        <Receipt key={`${f.row}-${f.column}-${i}`} title={`${f.column}: ${exact(f.value)}`} stamp={f.direction === "high" ? "High" : "Low"}>
           <P>{f.explanation}</P>
         </Receipt>
       ))}
@@ -139,6 +141,7 @@ export function Unusual({ source }: { source: Source }) {
       ) : null}
       <Limits items={scan.limitations} />
       <Button kind="secondary" label="Scan again" onPress={run} busy={busy} />
+      <Button kind="ghost" label="More anomaly checks ›" onPress={() => nav.push({ name: "anomalies", source })} />
     </>
   );
 }
@@ -157,11 +160,11 @@ export function Quality({ source }: { source: Source }) {
     <>
       <Card>
         <Text style={s.muted}>File consistency score</Text>
-        <Text style={{ fontFamily: font.serif, fontSize: 40, color: color.field }}>{short(data.legacy_profile_score)}</Text>
+        <Text style={{ ...font.heading, fontSize: 40, color: color.primaryText }}>{exact(data.legacy_profile_score)}</Text>
         <P muted>{problems.length ? `${problems.length} checks found something to review.` : "Every basic check passed."}</P>
       </Card>
       {data.findings.map((f, i) => (
-        <Receipt key={`${f.code}-${f.column}-${i}`} title={`${f.code.replace(/_/g, " ")}${f.column ? ` · ${f.column}` : ""}`} stamp={f.count ? `${f.count} FOUND` : "OK"}>
+        <Receipt key={`${f.code}-${f.column}-${i}`} title={`${f.code.replace(/_/g, " ")}${f.column ? ` · ${f.column}` : ""}`} stamp={f.count ? `${f.count} found` : "OK"}>
           <P muted>
             {f.count} of {f.denominator}. {f.message}
           </P>
@@ -190,6 +193,7 @@ export function Forecast({ source, onReview }: { source: Source; onReview: () =>
     blockers: { code: string; message: string }[];
     quick_start?: { kind: string; message: string; metric?: string; [k: string]: unknown };
   };
+  const nav = useNav();
   const dataset = `/workspaces/${source.workspaceId}/datasets/${source.datasetId}`;
   const [options, setOptions] = useState<Options | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);
@@ -252,17 +256,18 @@ export function Forecast({ source, onReview }: { source: Source; onReview: () =>
           <Button kind="secondary" label="Answer the file questions first" onPress={onReview} style={{ marginTop: space(3) }} />
         ) : null}
       </Card>
+      <Button kind="secondary" label="Set up your own forecast" onPress={() => nav.push({ name: "forecasts", source })} />
       {options.blockers.map((b) => <P key={b.code} muted>{b.message}</P>)}
       <ErrorText text={error} />
       {shown && (
-        <Receipt title={shown.name} stamp="ESTIMATE">
+        <Receipt title={shown.name} stamp="Estimate">
           <P muted>
             {shown.request.metric} · next {shown.request.horizon} {shown.request.frequency === "monthly" ? "months" : "days"} · method {shown.result?.method.id}
           </P>
           <Bars rows={predictions.slice(0, 12).map((p) => ({ label: p.period, value: p.estimate }))} />
           <Table columns={["Period", "Estimate", "Low", "High"]} rows={predictions.map((p) => [p.period, p.estimate, p.lower, p.upper])} />
           {shown.result?.accuracy.mae ? (
-            <P muted>Average error on past data: {short(shown.result.accuracy.mae)}{shown.result.accuracy.wape_percent ? ` (${short(shown.result.accuracy.wape_percent)}%)` : ""}</P>
+            <P muted>Average error on past data: {exact(shown.result.accuracy.mae)}{shown.result.accuracy.wape_percent ? ` (${exact(shown.result.accuracy.wape_percent)}%)` : ""}</P>
           ) : null}
           <P muted>Forecasts are estimates, not exact numbers. The range is a heuristic, not a guarantee.</P>
         </Receipt>
@@ -270,7 +275,7 @@ export function Forecast({ source, onReview }: { source: Source; onReview: () =>
       {runs.length > 0 && <H>Saved forecasts</H>}
       {runs.map((r) => (
         <Card key={r.id}>
-          <Text style={{ fontWeight: "700", color: color.ink }}>{r.name}</Text>
+          <Text style={{ fontWeight: "700", color: color.text }}>{r.name}</Text>
           <Text style={s.muted}>{new Date(r.created_at).toLocaleString()}</Text>
           <Button kind="ghost" label="Open ›" onPress={() => open(r.id)} />
         </Card>
@@ -325,7 +330,7 @@ export function About({ source, ask }: { source: Source; ask: Ask }) {
         {data.suggested_questions.map((q) => <Chip key={q.question} label={q.title} onPress={() => ask(q.question)} />)}
       </View>
       {data.follow_up && data.follow_up.questions.length > 0 && (
-        <Receipt title="A few questions about this data" stamp={data.follow_up.status === "completed" ? "ANSWERED" : undefined}>
+        <Receipt title="A few questions about this data" stamp={data.follow_up.status === "completed" ? "Answered" : undefined}>
           {data.follow_up.questions.map((q) => {
             const value = typeof answers[q.id] === "string" ? (answers[q.id] as string) : "";
             const set = (v: string) => setAnswers({ ...answers, [q.id]: v });
@@ -351,6 +356,61 @@ export function About({ source, ask }: { source: Source; ask: Ask }) {
           {saved ? <P muted>{saved}</P> : null}
         </Receipt>
       )}
+    </>
+  );
+}
+
+const FEATURES = ["profile", "dashboard", "question", "knowledge", "report", "onboarding"];
+const KINDS = ["helpful", "confusing", "incorrect", "slow", "missing_feature"];
+
+export function CloserLook({ source }: { source: Source }) {
+  type Insight = { rank: number; text: string; next_step: string; evidence: { revision_id: string } };
+  const workspace = `/workspaces/${source.workspaceId}`;
+  const facts = useLoad(() => api<Insight[]>(`${rootOf(source)}/insights`), [source.upload.id]);
+  const steps = useLoad(() => api<{ checklist: { id: string; complete: boolean }[] }>(`${workspace}/onboarding`), [workspace]);
+  const [feature, setFeature] = useState("dashboard");
+  const [category, setCategory] = useState("helpful");
+  const [rating, setRating] = useState("5");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send() {
+    setBusy(true);
+    setNote("");
+    try {
+      await api(`${workspace}/feedback`, { body: { feature, category, rating: Number(rating) } });
+      setNote("Feedback recorded without any of your data values.");
+    } catch (cause) {
+      setNote(why(cause, "Could not record feedback."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (facts.error) return <ErrorText text={facts.error} />;
+  if (!facts.data) return <Loading label="Ranking what is worth a closer look…" />;
+  return (
+    <>
+      <P muted>Ranked from your data profile.</P>
+      {facts.data.map((fact) => (
+        <Receipt key={fact.rank} kicker={`No. ${fact.rank}`} title={fact.text} footer={`Source revision ${fact.evidence.revision_id.slice(0, 8)}`}>
+          <P>{fact.next_step}</P>
+        </Receipt>
+      ))}
+      {steps.data?.checklist.length ? (
+        <Disclosure title="Your next steps">
+          {steps.data.checklist.map((step) => (
+            <Line key={step.id} label={step.id.replace(/_/g, " ")} value={step.complete ? "Done" : "Next"} />
+          ))}
+        </Disclosure>
+      ) : null}
+      <Disclosure title="Tell us how Osalytix is doing">
+        <Pick label="About" options={FEATURES} value={feature} onChange={setFeature} />
+        <Pick label="Rating" options={["5", "4", "3", "2", "1"]} value={rating} onChange={setRating} />
+        <Pick label="It was" options={KINDS} value={category} onChange={setCategory} />
+        <Button label="Send feedback" onPress={send} busy={busy} />
+        <Notice text={note} />
+      </Disclosure>
     </>
   );
 }

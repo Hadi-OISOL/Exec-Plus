@@ -5,16 +5,18 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { api, rootOf, Source } from "../api";
+import { useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Bars, Card, Chip, ErrorText, Loading, P, Receipt, exact, s } from "../ui";
+import { Appear, Bars, Button, Card, Chip, ErrorText, exact, Figure, Loading, P, Receipt, s } from "../ui";
 import type { Brief } from "./FileQuestions";
-import { About, Checks, Findings, Forecast, Quality, Unusual } from "./FileTabs";
+import { About, Checks, CloserLook, Findings, Forecast, Quality, Unusual } from "./FileTabs";
 
-export type FileTab = "insights" | "dashboard" | "findings" | "checks" | "unusual" | "forecast" | "quality" | "about";
+export type FileTab = "insights" | "dashboard" | "findings" | "closer" | "checks" | "unusual" | "forecast" | "quality" | "about";
 export const FILE_TABS: [FileTab, string][] = [
   ["insights", "Insights"],
   ["dashboard", "Dashboard"],
   ["findings", "Findings"],
+  ["closer", "Worth a closer look"],
   ["checks", "Checks"],
   ["unusual", "Unusual values"],
   ["forecast", "Forecast"],
@@ -100,6 +102,7 @@ export function FileAnalytics({
   ask: (question: string) => void;
   onReview: () => void;
 }) {
+  const nav = useNav();
   const root = rootOf(source);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [tiles, setTiles] = useState<Tile[] | null>(null);
@@ -117,6 +120,16 @@ export function FileAnalytics({
 
   return (
     <View style={{ gap: space(4) }}>
+      <View style={{ backgroundColor: color.field, borderRadius: 20, padding: space(5), gap: space(2) }}>
+        <Text style={{ color: color.onFieldMuted, fontSize: 14, fontWeight: "600" }}>Analytics</Text>
+        <Text style={{ ...font.heading, color: color.onField, fontSize: 28, lineHeight: 31, letterSpacing: -0.7 }} numberOfLines={2} accessibilityRole="header">
+          {source.datasetName}
+        </Text>
+        <Text style={{ color: color.onFieldMuted, fontSize: 14 }} numberOfLines={1}>
+          {source.upload.filename}
+          {source.upload.row_count != null ? ` · ${exact(source.upload.row_count)} rows` : ""}
+        </Text>
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space(2) }}>
         {FILE_TABS.map(([key, label]) => (
           <Chip key={key} label={label} active={tab === key} onPress={() => onTab(key)} />
@@ -126,6 +139,8 @@ export function FileAnalytics({
       <ErrorText text={error} />
       {tab === "findings" ? (
         <Findings source={source} ask={ask} />
+      ) : tab === "closer" ? (
+        <CloserLook source={source} />
       ) : tab === "checks" ? (
         <Checks source={source} />
       ) : tab === "unusual" ? (
@@ -142,18 +157,16 @@ export function FileAnalytics({
         ) : (
           <>
             <View style={[s.row, { gap: space(3) }]}>
-              {overview.kpis.map((k) => (
-                <Card key={k.id} style={{ width: "47%", padding: space(3) }}>
-                  <Text style={s.muted}>{k.label}</Text>
-                  <Text style={{ fontFamily: font.serif, fontSize: 26, color: color.ink }}>
-                    {exact(k.value)}
-                    {k.unit ? <Text style={{ fontSize: 16 }}> {k.unit}</Text> : null}
-                  </Text>
-                </Card>
+              {overview.kpis.map((k, i) => (
+                <Appear key={k.id} delay={i * 60} style={{ width: "47.5%" }}>
+                  <Card style={{ padding: space(3.5), gap: space(2), minHeight: 104 }}>
+                    <Figure label={k.label} value={k.value} unit={k.unit} size={24} highlight={i === 0} />
+                  </Card>
+                </Appear>
               ))}
             </View>
             {overview.insights.map((insight) => (
-              <Receipt key={insight.id} title={insight.title} stamp="DOUBLE-CHECKED">
+              <Receipt key={insight.id} title={insight.title} stamp="Double-checked">
                 <P>{insight.summary}</P>
                 {insight.chart && insight.chart.rows?.length ? <Bars rows={chartRows(insight.chart)} unit={insight.chart.y?.unit} /> : null}
                 {insight.statements.slice(1).map((line) => (
@@ -175,17 +188,14 @@ export function FileAnalytics({
         )
       ) : tiles === null ? (
         <Loading label="Building your dashboard…" />
-      ) : tiles.length === 0 ? (
-        <P muted>No dashboard yet for this file.</P>
       ) : (
-        tiles.map((tile) =>
+        <>
+          {tiles.length === 0 ? <P muted>No dashboard yet for this file.</P> : null}
+          <Button kind="secondary" label="Edit or share this dashboard" onPress={() => nav.push({ name: "builder", source })} />
+          {tiles.map((tile) =>
           tile.kpi ? (
-            <Card key={tile.id}>
-              <Text style={s.muted}>{tile.kpi.label}</Text>
-              <Text style={{ fontFamily: font.serif, fontSize: 34, color: color.field }}>
-                {exact(tile.kpi.value)}
-                {tile.kpi.unit ? ` ${tile.kpi.unit}` : ""}
-              </Text>
+            <Card key={tile.id} style={{ gap: space(2) }}>
+              <Figure label={tile.kpi.label} value={tile.kpi.value} unit={tile.kpi.unit} size={32} />
               <P muted>{tile.reason}</P>
             </Card>
           ) : (
@@ -194,7 +204,8 @@ export function FileAnalytics({
               {tile.chart ? <Bars rows={chartRows(tile.chart)} unit={tile.chart.y?.unit} /> : null}
             </Receipt>
           ),
-        )
+          )}
+        </>
       )}
     </View>
   );

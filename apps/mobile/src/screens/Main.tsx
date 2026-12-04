@@ -2,12 +2,12 @@
 What it does: Shows a top bar (menu, current file, new chat), the chat or the file's analytics, a Chat/Analytics switch at the bottom and a side drawer with every chat, analysis and workspace option. */
 
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, listFiles, rootOf, Source } from "../api";
 import { Focus, useNav } from "../nav";
-import { color, font, space } from "../theme";
-import { Button, Loading, P, s } from "../ui";
+import { color, font, motion, space } from "../theme";
+import { Appear, Brand, Button, Card, easeOut, Loading, P, s, Trace, useReducedMotion } from "../ui";
 import { ChatView } from "./Chat";
 import { FILE_TABS, FileAnalytics, useFileGate } from "./File";
 import { FileQuestions } from "./FileQuestions";
@@ -22,6 +22,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
   const [me, setMe] = useState<{ display_name: string; email: string } | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [picker, setPicker] = useState(false);
+  const [staff, setStaff] = useState<string | null>(null);
   const source = focus.source;
   const gate = useFileGate(source, focus.fresh);
 
@@ -37,6 +38,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
       })
       .catch(() => setFiles([]));
     api<{ display_name: string; email: string }>("/auth/me").then(setMe).catch(() => undefined);
+    api<{ role: string | null }>("/admin/access").then((r) => setStaff(r.role)).catch(() => setStaff(null));
     loadThreads();
   }, [nav.workspaceId]);
 
@@ -59,11 +61,29 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
   if (files === null || (files.length && !source)) content = <Loading label="Opening your workspace…" />;
   else if (!files.length || !source)
     content = (
-      <View style={{ padding: space(5), gap: space(4), marginTop: space(10) }}>
-        <Text style={{ fontFamily: font.serif, fontSize: 28, color: color.ink }}>Start with one file.</Text>
-        <P muted>Upload a spreadsheet or try a sample. Osalytix reads it, asks a few questions and then answers in plain words.</P>
+      <ScrollView contentContainerStyle={{ padding: space(6), gap: space(4), paddingTop: space(10) }}>
+        <Appear>
+          <Text style={{ color: color.primaryText, fontSize: 14, fontWeight: "600" }}>Step 1 of 3</Text>
+          <Text style={{ ...font.heading, fontSize: 38, lineHeight: 40, letterSpacing: -1, color: color.text, marginTop: space(2) }} accessibilityRole="header">
+            Every answer starts with{" "}
+            <Text style={{ backgroundColor: color.signal, color: color.onSignal }}> one file. </Text>
+          </Text>
+        </Appear>
+        <P muted>Upload a spreadsheet or try a fictional sample. Osalytix reads it, asks a few short questions, then answers in plain words with the exact figures.</P>
+        <Card style={{ gap: space(3), paddingVertical: space(4) }}>
+          {["Upload a file", "Answer a few questions", "Ask anything"].map((step, i) => (
+            <View key={step} style={{ flexDirection: "row", alignItems: "center", gap: space(3) }}>
+              <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: i === 0 ? color.primary : color.surfaceSunken }}>
+                <Text style={{ color: i === 0 ? color.onPrimary : color.textSecondary, fontWeight: "700" }}>{i + 1}</Text>
+              </View>
+              <Text style={{ color: i === 0 ? color.text : color.textSecondary, fontSize: 16, fontWeight: i === 0 ? "700" : "500" }}>{step}</Text>
+            </View>
+          ))}
+        </Card>
+        <Trace steps={["Your file", "Read-only query", "Matching rows"]} style={{ marginVertical: space(2) }} />
         <Button label="Add a file" onPress={() => go({ name: "files" })} />
-      </View>
+        <Button kind="ghost" label="Connect a database or Google Sheet" onPress={() => go({ name: "sources" })} />
+      </ScrollView>
     );
   else if (gate.phase === "checking") content = <Loading label="Reading your file…" />;
   else if (focus.mode === "chat")
@@ -95,24 +115,37 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
           onPress={() => setPicker(true)}
           accessibilityRole="button"
           accessibilityLabel="Choose a file"
-          style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1.5) }}
+          style={({ pressed }) => ({
+            flex: 1,
+            minHeight: 44,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: space(1.5),
+            borderRadius: 22,
+            paddingHorizontal: space(3),
+            backgroundColor: pressed ? color.fieldSoft : color.glow,
+          })}
         >
-          <Text style={{ color: color.paper, fontFamily: font.serif, fontSize: 18, maxWidth: "85%" }} numberOfLines={1}>
-            {source?.datasetName ?? "Osalytix"}
-          </Text>
-          <Text style={{ color: color.saffron, fontSize: 14 }}>▾</Text>
+          <View style={{ alignItems: "center", flexShrink: 1 }}>
+            <Text style={{ color: color.onFieldMuted, fontSize: 12, fontWeight: "500" }}>{source ? "Asking about" : "Osalytix"}</Text>
+            <Text style={{ color: color.onField, ...font.headingSemi, fontSize: 17, letterSpacing: -0.2 }} numberOfLines={1}>
+              {source?.datasetName ?? "No file yet"}
+            </Text>
+          </View>
+          <Text style={{ color: color.onFieldMuted, fontSize: 14 }}>▾</Text>
         </Pressable>
         <IconButton label="New chat" glyph="✎" onPress={() => open({ mode: "chat" })} />
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: color.paper, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden" }}
+        style={{ flex: 1, backgroundColor: color.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden" }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {content}
       </KeyboardAvoidingView>
 
-      <View style={{ flexDirection: "row", backgroundColor: color.card, borderTopWidth: 1, borderTopColor: color.line, paddingBottom: insets.bottom }}>
+      <View style={{ flexDirection: "row", backgroundColor: color.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border, paddingBottom: insets.bottom }}>
         {(
           [
             ["chat", "Chat", "❝"],
@@ -128,9 +161,10 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
               accessibilityState={{ selected: active }}
               style={{ flex: 1, alignItems: "center", paddingVertical: space(2.5) }}
             >
-              <Text style={{ fontSize: 20, color: active ? color.saffronInk : color.muted }}>{glyph}</Text>
-              <Text style={{ fontSize: 13, fontWeight: active ? "800" : "600", color: active ? color.field : color.muted }}>{label}</Text>
-              {active && <View style={{ height: 3, width: 28, backgroundColor: color.saffron, borderRadius: 2, marginTop: 3 }} />}
+              <View style={{ paddingHorizontal: space(5), paddingVertical: 2, borderRadius: 999, backgroundColor: active ? color.primarySubtle : "transparent" }}>
+                <Text style={{ fontSize: 20, color: active ? color.primaryText : color.textMuted }}>{glyph}</Text>
+              </View>
+              <Text style={{ fontSize: 13, fontWeight: active ? "700" : "500", color: active ? color.primaryText : color.textMuted, marginTop: 2 }}>{label}</Text>
             </Pressable>
           );
         })}
@@ -138,20 +172,18 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
 
       <Drawer open={drawer} onClose={() => setDrawer(false)}>
         <View style={{ paddingHorizontal: space(5), paddingTop: insets.top + space(4), paddingBottom: space(3) }}>
-          <Text style={{ color: color.paper, fontSize: 20, fontWeight: "700" }}>
-            <Text style={{ color: color.saffron, fontFamily: font.serif, fontSize: 24 }}>O</Text> Osalytix
-          </Text>
+          <Brand size={20} />
           {me ? (
-            <Text style={{ color: color.mint, marginTop: space(1) }} numberOfLines={1}>
+            <Text style={{ color: color.onRailMuted, marginTop: space(2) }} numberOfLines={1}>
               {me.display_name} · {me.email}
             </Text>
           ) : null}
           <Button label="+  New chat" onPress={() => open({ mode: "chat" })} style={{ marginTop: space(4) }} />
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: space(3), paddingBottom: insets.bottom + space(8) }}>
-          <Section title="Chats" />
-          {threads.length === 0 ? <DrawerText>No chats yet.</DrawerText> : null}
-          {threads.slice(0, 30).map((t) => (
+          <Section title="Recent chats" />
+          {threads.length === 0 ? <DrawerText>No chats yet. Ask your first question.</DrawerText> : null}
+          {threads.slice(0, 8).map((t) => (
             <DrawerItem
               key={t.id}
               label={t.title || "Untitled chat"}
@@ -160,37 +192,69 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
               onPress={() => open({ mode: "chat", threadId: t.id, source: files?.find((f) => f.upload.id === t.upload_id) ?? source })}
             />
           ))}
-          <Section title="Analytics" />
+          <DrawerItem label="All chats" glyph="❝" onPress={() => go({ name: "chats" })} />
+          <Section title="Analyze this file" />
           {FILE_TABS.map(([tab, label]) => (
             <DrawerItem key={tab} label={label} active={focus.mode === "analytics" && focus.tab === tab} onPress={() => open({ mode: "analytics", tab })} />
           ))}
           {source ? (
             <>
-              <DrawerItem label="What-if scenarios" onPress={() => go({ name: "scenarios", source })} />
-              <DrawerItem label="Recommendations" onPress={() => go({ name: "recommendations", source })} />
+              {(
+                [
+                  ["forecasts", "Forecasts"],
+                  ["anomalies", "Unusual values & anomalies"],
+                  ["drivers", "Explain a change"],
+                  ["scenarios", "What-if scenarios"],
+                  ["recommendations", "Budget recommendations"],
+                  ["decisions", "More decision tools"],
+                  ["builder", "Dashboard builder"],
+                ] as const
+              ).map(([name, label]) => (
+                <DrawerItem key={name} label={label} onPress={() => go({ name, source })} />
+              ))}
+              <Section title="Library" />
+              <DrawerItem label="Studies & dashboards" onPress={() => go({ name: "studies", source })} />
+              <DrawerItem label="Saved work" onPress={() => go({ name: "saved", source })} />
+              <DrawerItem label="Refresh & alerts" onPress={() => go({ name: "refresh", source })} />
             </>
           ) : null}
           <Section title="Data" />
           <DrawerItem label="Switch file" onPress={() => { setDrawer(false); setPicker(true); }} />
           <DrawerItem label="Upload or manage files" onPress={() => go({ name: "files" })} />
+          <DrawerItem label="Search data" onPress={() => go({ name: "search" })} />
+          {source ? (
+            <>
+              <DrawerItem label="Prepare data" onPress={() => go({ name: "prepare", source })} />
+              <DrawerItem label="Data meaning" onPress={() => go({ name: "meaning", source })} />
+              <DrawerItem label="Documents" onPress={() => go({ name: "documents", source })} />
+            </>
+          ) : null}
+          <DrawerItem label="Connect sources" onPress={() => go({ name: "sources", source })} />
           <Section title="Workspace" />
-          <DrawerItem label="My memory" onPress={() => go({ name: "memory" })} />
           <DrawerItem label="Team" onPress={() => go({ name: "team" })} />
+          <DrawerItem label="Workspaces & access" onPress={() => go({ name: "workspaces" })} />
+          <DrawerItem label="Organization & departments" onPress={() => go({ name: "organizations" })} />
+          <DrawerItem label="Connect your own tools" onPress={() => go({ name: "integrations" })} />
+          <DrawerItem label="Usage & retention" onPress={() => go({ name: "usage" })} />
+          <Section title="You" />
+          <DrawerItem label="My memory" onPress={() => go({ name: "memory" })} />
           <DrawerItem label="Activity history" onPress={() => go({ name: "audit" })} />
-          <DrawerItem label="Help and support" onPress={() => go({ name: "support" })} />
+          <DrawerItem label="Sign-in & security" onPress={() => go({ name: "security" })} />
           <DrawerItem label="Plan, usage and account" onPress={() => go({ name: "account" })} />
+          <DrawerItem label="Help and support" onPress={() => go({ name: "support" })} />
+          {staff ? <DrawerItem label="Admin console" hint={`Staff · ${staff}`} onPress={() => go({ name: "admin" })} /> : null}
           <DrawerItem label="Sign out" onPress={nav.signOut} />
         </ScrollView>
       </Drawer>
 
       <Modal visible={picker} transparent animationType="slide" onRequestClose={() => setPicker(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)" }} onPress={() => setPicker(false)} accessibilityLabel="Close" />
-        <View style={{ backgroundColor: color.paper, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space(5), paddingBottom: insets.bottom + space(5), maxHeight: "70%" }}>
-          <Text style={{ fontFamily: font.serif, fontSize: 22, color: color.ink, marginBottom: space(3) }}>Choose a file</Text>
+        <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={() => setPicker(false)} accessibilityLabel="Close" />
+        <View style={{ backgroundColor: color.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space(5), paddingBottom: insets.bottom + space(5), maxHeight: "70%" }}>
+          <Text style={{ ...font.heading, fontSize: 22, color: color.text, marginBottom: space(3) }}>Choose a file</Text>
           <ScrollView>
             {(files ?? []).map((f) => (
-              <Pressable key={f.upload.id} onPress={() => open({ source: f })} accessibilityRole="button" style={{ paddingVertical: space(3), borderBottomWidth: 1, borderBottomColor: color.line }}>
-                <Text style={{ fontSize: 16, fontWeight: f.upload.id === source?.upload.id ? "800" : "600", color: color.ink }} numberOfLines={1}>
+              <Pressable key={f.upload.id} onPress={() => open({ source: f })} accessibilityRole="button" style={{ paddingVertical: space(3), borderBottomWidth: 1, borderBottomColor: color.border }}>
+                <Text style={{ fontSize: 16, fontWeight: f.upload.id === source?.upload.id ? "800" : "600", color: color.text }} numberOfLines={1}>
                   {f.upload.id === source?.upload.id ? "✓ " : ""}
                   {f.datasetName}
                 </Text>
@@ -214,9 +278,9 @@ function IconButton({ label, glyph, onPress }: { label: string; glyph: string; o
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
-      style={({ pressed }) => ({ width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? color.fieldSoft : "transparent" })}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? color.fieldSoft : "transparent" })}
     >
-      <Text style={{ color: color.paper, fontSize: 22 }}>{glyph}</Text>
+      <Text style={{ color: color.onField, fontSize: 22 }}>{glyph}</Text>
     </Pressable>
   );
 }
@@ -226,10 +290,11 @@ function Drawer({ open, onClose, children }: { open: boolean; onClose: () => voi
   const size = Math.min(340, width * 0.84);
   const x = useRef(new Animated.Value(-size)).current;
   const [shown, setShown] = useState(open);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     if (open) setShown(true);
-    Animated.timing(x, { toValue: open ? 0 : -size, duration: 220, useNativeDriver: true }).start(() => {
+    Animated.timing(x, { toValue: open ? 0 : -size, duration: reduced ? 0 : open ? motion.base : 120, easing: easeOut, useNativeDriver: true }).start(() => {
       if (!open) setShown(false);
     });
   }, [open, size]);
@@ -237,8 +302,8 @@ function Drawer({ open, onClose, children }: { open: boolean; onClose: () => voi
   if (!shown) return null;
   return (
     <View style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}>
-      <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }} onPress={onClose} accessibilityLabel="Close menu" />
-      <Animated.View style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: size, backgroundColor: color.field, transform: [{ translateX: x }] }}>
+      <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={onClose} accessibilityLabel="Close menu" />
+      <Animated.View style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: size, backgroundColor: color.rail, transform: [{ translateX: x }] }}>
         {children}
       </Animated.View>
     </View>
@@ -247,33 +312,39 @@ function Drawer({ open, onClose, children }: { open: boolean; onClose: () => voi
 
 function Section({ title }: { title: string }) {
   return (
-    <Text style={{ color: color.mint, fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginTop: space(5), marginBottom: space(1), marginLeft: space(2) }}>
-      {title.toUpperCase()}
+    <Text style={{ color: color.onRailMuted, fontSize: 13, fontWeight: "600", marginTop: space(5), marginBottom: space(1), marginLeft: space(3) }} accessibilityRole="header">
+      {title}
     </Text>
   );
 }
 
 function DrawerText({ children }: { children: ReactNode }) {
-  return <Text style={{ color: color.mint, marginLeft: space(2), opacity: 0.8 }}>{children}</Text>;
+  return <Text style={{ color: color.onRailMuted, marginLeft: space(3) }}>{children}</Text>;
 }
 
-function DrawerItem({ label, hint, active, onPress }: { label: string; hint?: string; active?: boolean; onPress: () => void }) {
+function DrawerItem({ label, hint, active, glyph, onPress }: { label: string; hint?: string; active?: boolean; glyph?: string; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
       style={({ pressed }) => ({
-        paddingVertical: space(2.5),
-        paddingHorizontal: space(2),
+        minHeight: 44,
+        justifyContent: "center",
+        paddingVertical: space(2),
+        paddingHorizontal: space(3),
         borderRadius: 10,
-        backgroundColor: active ? color.fieldSoft : pressed ? "rgba(255,255,255,0.06)" : "transparent",
+        borderLeftWidth: 3,
+        borderLeftColor: active ? color.signal : "transparent",
+        backgroundColor: active || pressed ? color.glow : "transparent",
       })}
     >
-      <Text style={{ color: color.paper, fontSize: 15, fontWeight: active ? "700" : "500" }} numberOfLines={1}>
+      <Text style={{ color: color.onRail, fontSize: 15, fontWeight: active ? "700" : "500" }} numberOfLines={1}>
+        {glyph ? <Text style={{ color: color.onRailMuted }}>{glyph}  </Text> : null}
         {label}
       </Text>
       {hint ? (
-        <Text style={{ color: color.mint, fontSize: 12, opacity: 0.85 }} numberOfLines={1}>
+        <Text style={{ color: color.onRailMuted, fontSize: 13 }} numberOfLines={1}>
           {hint}
         </Text>
       ) : null}

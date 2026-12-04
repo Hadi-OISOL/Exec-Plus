@@ -1,21 +1,12 @@
 /* Use case: Describes where the Osalytix phone app can go and how screens move between places.
-What it does: Defines the pushed routes, the main screen's focus (file, chat or analytics, thread) and the navigator shared through React context. */
+What it does: Defines the pushed routes, the main screen's focus (file, chat or analytics, thread), the navigator and the light/dark choice shared through React context. */
 
 import { createContext, useContext } from "react";
 import type { Source } from "./api";
 import type { FileTab } from "./screens/File";
+import type { SchemeChoice } from "./theme";
 
-export type Route =
-  | { name: "main" }
-  | { name: "files" }
-  | { name: "memory" }
-  | { name: "audit" }
-  | { name: "account" }
-  | { name: "profile" }
-  | { name: "team" }
-  | { name: "support" }
-  | { name: "scenarios"; source: Source }
-  | { name: "recommendations"; source: Source };
+export type Route = { name: string; source?: Source; id?: string; [key: string]: unknown };
 
 export type Focus = {
   source?: Source;
@@ -32,6 +23,7 @@ export type Nav = {
   back: () => void;
   open: (focus: Partial<Focus>) => void;
   workspaceId: string;
+  switchWorkspace: (id: string) => void;
   signOut: () => void;
 };
 
@@ -42,3 +34,7 @@ export function useNav() {
   if (!value) throw new Error("Navigator missing");
   return value;
 }
+
+export type SchemeControl = { choice: SchemeChoice; setChoice: (choice: SchemeChoice) => void };
+
+export const SchemeContext = createContext<SchemeControl>({ choice: "system", setChoice: () => undefined });
