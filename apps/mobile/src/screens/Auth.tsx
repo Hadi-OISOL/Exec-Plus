@@ -113,9 +113,9 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
             <View style={{ gap: space(3), borderTopWidth: 1, borderTopColor: color.border, paddingTop: space(5) }}>
               {(
                 [
-                  ["quality", "Every number computed, never guessed", "Each figure comes from a read-only query"],
-                  ["plug", "Read-only connections", "Files, Google Sheets and databases"],
-                  ["shield", "Private to your workspace", "Only your team sees your data"],
+                  ["shield", "No data copies", "Your data stays in your environment"],
+                  ["quality", "Double-checked findings", "Every answer shows its evidence"],
+                  ["sliders", "Simple or Expert", "Built for leaders and analysts"],
                 ] as const
               ).map(([icon, title, sub]) => (
                 <View key={title} style={{ flexDirection: "row", alignItems: "center", gap: space(3) }} accessible accessibilityLabel={`${title}. ${sub}`}>
