@@ -6,6 +6,7 @@ chart specifications separate from file libraries and user-supplied markup.
 
 import json
 import math
+import re
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -66,6 +67,17 @@ def exact_text(value: Scalar) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     return value.isoformat() if isinstance(value, date | datetime) else str(value)
+
+
+FORMULA_START = re.compile(r"^(?:[\t\r]|[\s\ufeff]*[=+@-])")
+PLAIN_NUMBER = re.compile(r"^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+
+
+def spreadsheet_text(value: Scalar) -> str:
+    text = exact_text(value)
+    if cell_type(value) != "string" or PLAIN_NUMBER.fullmatch(text):
+        return text
+    return "'" + text if FORMULA_START.match(text) else text
 
 
 def cell_type(value: Scalar) -> str:

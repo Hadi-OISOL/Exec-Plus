@@ -51,6 +51,11 @@ Files involved (all in `deploy/vps/`):
    | `EXECPLUS_CONNECTOR_ALLOW_PRIVATE_HOSTS` | `false` | Connectors cannot be pointed at addresses inside the server. |
    | `EXECPLUS_LOCAL_REGISTRATION_ENABLED` | your choice | Only if you set it in `public.env`. |
 
+   API docs (`/docs`, `/redoc`, `/openapi.json`) follow `EXECPLUS_API_DOCS_ENABLED`. When it is
+   unset they are served only in `local`/`test` without secure cookies, so the public site (secure
+   cookies on) and staging/production return 404. Set `EXECPLUS_API_DOCS_ENABLED=true` only to
+   show them on purpose; `false` hides them everywhere.
+
 6. Rebuilds the website image with the public API address built in.
 7. Recreates the API, jobs and website containers, then starts Caddy.
 8. If the ufw firewall is already on, opens ports 80 and 443 in it.

@@ -100,23 +100,32 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
             if runtime is None:
                 application.state.runtime.engine.dispose()
 
+    configured = settings or Settings()
+    secure_cookies = (
+        configured.session_cookie_secure
+        if configured.session_cookie_secure is not None
+        else configured.environment in {"staging", "production"}
+    )
+    docs = (
+        configured.api_docs_enabled
+        if configured.api_docs_enabled is not None
+        else configured.environment in {"local", "test"} and not secure_cookies
+    )
     application = FastAPI(
         title="Osalytix API",
         summary="Verified conversational analytics",
         version=__version__,
         lifespan=lifespan,
         default_response_class=EvidenceJSONResponse,
+        openapi_url="/openapi.json" if docs else None,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
     )
-    configured = settings or Settings()
     configure_observation_logging()
     application.state.web_origin = configured.web_origin
     application.state.trusted_proxies = frozenset(configured.trusted_proxies)
     application.state.mobile_returns = frozenset(configured.mobile_return_urls)
-    application.state.secure_cookies = (
-        configured.session_cookie_secure
-        if configured.session_cookie_secure is not None
-        else configured.environment in {"staging", "production"}
-    )
+    application.state.secure_cookies = secure_cookies
     application.add_middleware(AccountRequestGuard, web_origin=configured.web_origin)
     application.add_middleware(
         CORSMiddleware,

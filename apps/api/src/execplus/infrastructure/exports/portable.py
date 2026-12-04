@@ -25,15 +25,13 @@ from execplus.domain.exports import (
     ExportContent,
     cell_type,
     exact_text,
+    spreadsheet_text,
     validate_export,
 )
 from execplus.domain.ingestion import IngestionError
 from execplus.infrastructure.exports.chart_png import png_chart
 from execplus.infrastructure.exports.reportlab_pdf import ReportLabPdfRenderer
 from execplus.infrastructure.exports.reproducible_zip import ReproducibleZip
-
-FORMULA = re.compile(r"^[\s\ufeff]*[=+@-]")
-NUMERIC = re.compile(r"^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
 
 
 def worksheet_name(value: str, used: set[str]) -> str:
@@ -115,15 +113,7 @@ class PortableRenderer:
                 stream = StringIO(newline="")
                 writer = csv.writer(stream, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
                 for row in (table.columns, *table.rows):
-                    cells = []
-                    for item in row:
-                        value = exact_text(item)
-                        cells.append(
-                            "'" + value
-                            if FORMULA.match(value) and not NUMERIC.fullmatch(value)
-                            else value
-                        )
-                    writer.writerow(cells)
+                    writer.writerow([spreadsheet_text(item) for item in row])
                 archive.writestr(f"result-{index}.csv", stream.getvalue().encode("utf-8-sig"))
             archive.writestr(
                 "evidence.json", json.dumps(evidence, ensure_ascii=False, default=str, indent=2)

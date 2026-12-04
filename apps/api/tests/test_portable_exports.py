@@ -17,7 +17,13 @@ from openpyxl import load_workbook
 from PIL import Image
 from pypdf import PdfReader
 
-from execplus.domain.exports import ExportChart, ExportContent, ExportSeries, ExportTable
+from execplus.domain.exports import (
+    ExportChart,
+    ExportContent,
+    ExportSeries,
+    ExportTable,
+    spreadsheet_text,
+)
 from execplus.domain.ingestion import IngestionError
 from execplus.domain.pdf_exports import PdfDocument, PdfSection
 from execplus.infrastructure.exports.portable import PortableRenderer
@@ -97,6 +103,34 @@ def test_csv_escapes_formula_looking_strings_and_preserves_them_in_sidecar(unsaf
         evidence = json.loads(archive.read("evidence.json"))
     assert rows[1] == ["'" + unsafe, "-0.25"]
     assert evidence["tables"][0]["rows"][0][0]["value"] == unsafe
+
+
+@pytest.mark.parametrize(
+    "item,expected",
+    [
+        (Decimal("-12.50"), "-12.50"),
+        (-7, "-7"),
+        (-1.5, "-1.5"),
+        ("-42", "-42"),
+        ("-1+2", "'-1+2"),
+        ("+447700900123", "'+447700900123"),
+        ("@SUM(A1)", "'@SUM(A1)"),
+        ("\tplain", "'\tplain"),
+        ("\rplain", "'\rplain"),
+        ("plain = text", "plain = text"),
+        (None, ""),
+    ],
+)
+def test_spreadsheet_text_neutralises_only_formula_like_text(item, expected):
+    assert spreadsheet_text(item) == expected
+
+
+def test_csv_neutralises_formula_like_column_names_but_keeps_negative_numbers():
+    table = ExportTable("Result", ("=cmd|' /C calc'!A0", "amount"), ((Decimal("-3.10"), -4),))
+    data = ExportContent(content().document, (table,), ())
+    with ZipFile(BytesIO(PortableRenderer().render(data, "csv"))) as archive:
+        rows = list(csv.reader(StringIO(archive.read("result-1.csv").decode("utf-8-sig"))))
+    assert rows == [["'=cmd|' /C calc'!A0", "amount"], ["-3.10", "-4"]]
 
 
 @pytest.mark.parametrize("value", ["x" * 32768, "bad\x00text", "😀" * 16384])

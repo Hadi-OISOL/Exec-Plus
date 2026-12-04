@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     trusted_proxies: list[str] = Field(default_factory=list)
     mobile_return_urls: list[str] = Field(default_factory=list)
     session_cookie_secure: bool | None = None
+    api_docs_enabled: bool | None = None
     integration_allow_loopback: bool = False
     webhook_master_secret: str = Field(default="", repr=False)
     webhook_destinations: dict[str, str] = Field(default_factory=dict, repr=False)
