@@ -10,7 +10,8 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, API, saveToken } from "../api";
 import { color, font, space } from "../theme";
-import { Appear, Brand, Button, Choice, ErrorText, Field, Notice, P, s, Trace } from "../ui";
+import { Icon } from "../icons";
+import { Appear, Backdrop, Brand, Button, Choice, ErrorText, Field, GradientText, Notice, P, Pill, s } from "../ui";
 import { ResetScreen } from "./Reset";
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
@@ -94,21 +95,40 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <SafeAreaView style={s.safe} edges={["top"]}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
-          <View style={{ paddingHorizontal: space(5), paddingTop: space(3), paddingBottom: space(8), gap: space(5) }}>
-            <Brand size={19} />
-            <Appear>
-              <Text style={{ ...font.heading, color: color.onField, fontSize: 44, lineHeight: 46, letterSpacing: -1.3 }} accessibilityRole="header">
-                Ask your data.{"\n"}Get the{" "}
-                <Text style={{ backgroundColor: color.signal, color: color.onSignal }}> exact </Text>
-                {"\n"}number.
-              </Text>
+          <View style={{ paddingHorizontal: space(5), paddingTop: space(3), paddingBottom: space(9), gap: space(5) }}>
+            <Backdrop />
+            <Brand size={19} byline />
+            <Appear style={{ gap: space(4), marginTop: space(4) }}>
+              <Pill>AI-powered analytics</Pill>
+              <View accessible accessibilityRole="header" accessibilityLabel="Ask your data anything. Get answers you can trust.">
+                <Text style={{ ...font.heading, color: color.onField, fontSize: 40, lineHeight: 43, letterSpacing: -1.2 }}>Ask your data anything.</Text>
+                <GradientText lines={["Get answers", "you can trust."]} size={40} label="Get answers you can trust." />
+              </View>
             </Appear>
             <Appear delay={120}>
-              <Text style={{ color: color.onFieldMuted, fontSize: 16, lineHeight: 23 }}>
-                A read-only engine measures your file. Every answer shows the working behind it.
+              <Text style={{ ...font.body, color: color.onFieldMuted, fontSize: 16, lineHeight: 24 }}>
+                Osalytix reads your business data the way an analyst would. It shows what stands out, answers in plain language and backs every finding with the chart and evidence behind it.
               </Text>
             </Appear>
-            <Trace onField steps={["Your file", "Read-only query", "Matching rows"]} />
+            <View style={{ gap: space(3), borderTopWidth: 1, borderTopColor: color.border, paddingTop: space(5) }}>
+              {(
+                [
+                  ["quality", "Every number computed, never guessed", "Each figure comes from a read-only query"],
+                  ["plug", "Read-only connections", "Files, Google Sheets and databases"],
+                  ["shield", "Private to your workspace", "Only your team sees your data"],
+                ] as const
+              ).map(([icon, title, sub]) => (
+                <View key={title} style={{ flexDirection: "row", alignItems: "center", gap: space(3) }} accessible accessibilityLabel={`${title}. ${sub}`}>
+                  <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: color.primarySubtle, borderWidth: 1, borderColor: color.borderStrong }}>
+                    <Icon name={icon} size={18} color={color.primaryText} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ ...font.semi, color: color.onField, fontSize: 14.5 }}>{title}</Text>
+                    <Text style={{ ...font.body, color: color.onFieldMuted, fontSize: 13 }}>{sub}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
           </View>
           <View style={[s.paper, { overflow: "visible" }]}>
             <View style={[s.body, { paddingBottom: space(10) }]}>
@@ -117,7 +137,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
                 value={mode === "signup" ? "signup" : "login"}
                 onChange={setMode}
               />
-              <Text style={{ ...font.heading, fontSize: 24, letterSpacing: -0.5, color: color.text }}>
+              <Text style={{ ...font.heading, fontSize: 26, letterSpacing: -0.7, color: color.text }} accessibilityRole="header">
                 {mode === "login" ? "Welcome back." : "Make your account."}
               </Text>
               {mode === "signup" && (
@@ -147,7 +167,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
               <Button label={mode === "login" ? "Sign in" : "Create account"} onPress={submit} busy={busy} />
               <View style={{ flexDirection: "row", alignItems: "center", gap: space(3) }}>
                 <View style={{ flex: 1, height: 1, backgroundColor: color.border }} />
-                <Text style={{ color: color.textMuted }}>or</Text>
+                <Text style={{ ...font.label, fontSize: 11, color: color.textMuted }}>or</Text>
                 <View style={{ flex: 1, height: 1, backgroundColor: color.border }} />
               </View>
               <Pressable
@@ -161,7 +181,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
               </Pressable>
               {mode === "login" && (
                 <Pressable onPress={() => { setError(""); setNotice(""); setMode("reset"); }} accessibilityRole="link" style={{ minHeight: 44, justifyContent: "center" }}>
-                  <Text style={{ color: color.primaryText, fontWeight: "600", textAlign: "center" }}>Forgot your password?</Text>
+                  <Text style={{ ...font.semi, color: color.primaryText, textAlign: "center" }}>Forgot your password?</Text>
                 </Pressable>
               )}
               <P muted>Accounts are shared between the website and this app.</P>

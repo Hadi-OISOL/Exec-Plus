@@ -1,8 +1,13 @@
-Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+Manrope, DM Sans and JetBrains Mono are each licensed under the SIL Open Font License 1.1.
+Their copyright lines follow; the full licence text is below.
+
+Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
-https://scripts.sil.org/OFL
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------

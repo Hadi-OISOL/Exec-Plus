@@ -7,7 +7,7 @@ import { ScrollView, Text, View } from "react-native";
 import { api, rootOf, Source } from "../api";
 import { useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Appear, Bars, Button, Card, Chip, ErrorText, exact, Figure, Loading, P, Receipt, s } from "../ui";
+import { Appear, Backdrop, Bars, Button, Card, Chip, ErrorText, exact, Figure, Loading, P, Receipt, s, Trend } from "../ui";
 import type { Brief } from "./FileQuestions";
 import { About, Checks, CloserLook, Findings, Forecast, Quality, Unusual } from "./FileTabs";
 
@@ -38,6 +38,13 @@ const doneKey = (id: string) => `brief.${id}`;
 
 function chartRows(chart: Chart) {
   return (chart?.rows ?? []).map((r) => ({ label: r.label, value: r.value ?? r.count }));
+}
+
+function ChartView({ chart }: { chart: Chart }) {
+  if (!chart || !chart.rows?.length) return null;
+  const rows = chartRows(chart);
+  if (chart.type === "line" && rows.length > 1 && rows.every((r) => Number.isFinite(Number(r.value)))) return <Trend rows={rows} />;
+  return <Bars rows={rows} unit={chart.y?.unit} />;
 }
 
 export function useFileGate(source: Source | undefined, fresh?: boolean) {
@@ -120,12 +127,13 @@ export function FileAnalytics({
 
   return (
     <View style={{ gap: space(4) }}>
-      <View style={{ backgroundColor: color.field, borderRadius: 20, padding: space(5), gap: space(2) }}>
-        <Text style={{ color: color.onFieldMuted, fontSize: 14, fontWeight: "600" }}>Analytics</Text>
-        <Text style={{ ...font.heading, color: color.onField, fontSize: 28, lineHeight: 31, letterSpacing: -0.7 }} numberOfLines={2} accessibilityRole="header">
+      <View style={{ backgroundColor: color.field, borderRadius: 22, padding: space(5), gap: space(2), overflow: "hidden", borderWidth: 1, borderColor: color.borderStrong }}>
+        <Backdrop />
+        <Text style={{ ...font.label, color: color.onFieldMuted, fontSize: 10.5 }}>Analyst overview</Text>
+        <Text style={{ ...font.heading, color: color.onField, fontSize: 28, lineHeight: 33, letterSpacing: -0.8 }} numberOfLines={2} accessibilityRole="header">
           {source.datasetName}
         </Text>
-        <Text style={{ color: color.onFieldMuted, fontSize: 14 }} numberOfLines={1}>
+        <Text style={{ fontFamily: font.mono, color: color.onFieldMuted, fontSize: 12 }} numberOfLines={1}>
           {source.upload.filename}
           {source.upload.row_count != null ? ` · ${exact(source.upload.row_count)} rows` : ""}
         </Text>
@@ -161,6 +169,11 @@ export function FileAnalytics({
                 <Appear key={k.id} delay={i * 60} style={{ width: "47.5%" }}>
                   <Card style={{ padding: space(3.5), gap: space(2), minHeight: 104 }}>
                     <Figure label={k.label} value={k.value} unit={k.unit} size={24} highlight={i === 0} />
+                    {k.detail ? (
+                      <Text style={s.meta} numberOfLines={2}>
+                        {k.detail}
+                      </Text>
+                    ) : null}
                   </Card>
                 </Appear>
               ))}
@@ -168,7 +181,7 @@ export function FileAnalytics({
             {overview.insights.map((insight) => (
               <Receipt key={insight.id} title={insight.title} stamp="Double-checked">
                 <P>{insight.summary}</P>
-                {insight.chart && insight.chart.rows?.length ? <Bars rows={chartRows(insight.chart)} unit={insight.chart.y?.unit} /> : null}
+                <ChartView chart={insight.chart} />
                 {insight.statements.slice(1).map((line) => (
                   <Text key={line} style={[s.muted, { marginTop: space(2) }]}>
                     {line}
@@ -201,7 +214,7 @@ export function FileAnalytics({
           ) : (
             <Receipt key={tile.id} title={tile.title}>
               <P muted>{tile.reason}</P>
-              {tile.chart ? <Bars rows={chartRows(tile.chart)} unit={tile.chart.y?.unit} /> : null}
+              <ChartView chart={tile.chart} />
             </Receipt>
           ),
           )}

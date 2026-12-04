@@ -43,9 +43,14 @@ npm run selfcheck        # node assert checks for pure helpers (dates, uploads, 
 npx expo export --platform ios --output-dir /tmp/mobile-export
 ```
 
-The look follows the "Ultramarine & Signal" direction (`docs/design/direction-2026-12.md`):
-white panels on an ultramarine field, signal yellow only for the key figure, and a thin trace
-linking each verified answer to its dataset, query and rows. Colours live only in
-`src/palette-values.ts` (light and dark) and are read through `color` from `src/theme.ts`; kit
-styles live in `src/ui.tsx`. Headings use Bricolage Grotesque (SIL OFL, `assets/fonts/`, loaded
-with `expo-font`); if the font cannot load the app falls back to the system bold face.
+The look follows the owner's oisol.ai/osalytix site (`data/brand-oisol/BRIEF.md`, ignored folder):
+navy surfaces (#060b1a / #0a1226 / #0c1530) with white-alpha borders by default, a light theme
+from the same site, blue #2f6bff → sky #029bfc → teal #03ad9c gradients, the Osalytix mark and
+the site's 24px line icons (`src/icons.tsx`). The chat looks like the site's agent window: mono
+labels, pill suggestion chips, an input with a glowing ✦ spark, answer cards with a bold headline,
+teal-dot points, gradient bar and area charts, and the "Double-checked" tag only on verified
+calculations. Filled buttons and chips use a deeper version of the gradient so white labels keep
+4.5:1 contrast. Colours live only in `src/palette-values.ts` and are read through `color` from
+`src/theme.ts`; kit styles live in `src/ui.tsx`. Type is Manrope (headings and figures), DM Sans
+(body) and JetBrains Mono (labels), static TTFs under `assets/fonts/` (SIL OFL), loaded with
+`expo-font`; if they cannot load the app falls back to the system faces.

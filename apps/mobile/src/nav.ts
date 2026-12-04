@@ -37,4 +37,4 @@ export function useNav() {
 
 export type SchemeControl = { choice: SchemeChoice; setChoice: (choice: SchemeChoice) => void };
 
-export const SchemeContext = createContext<SchemeControl>({ choice: "system", setChoice: () => undefined });
+export const SchemeContext = createContext<SchemeControl>({ choice: "dark", setChoice: () => undefined });

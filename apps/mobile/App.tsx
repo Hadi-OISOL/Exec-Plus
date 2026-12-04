@@ -1,5 +1,5 @@
 /* Use case: Entry point of the Osalytix phone app.
-What it does: Restores the secure session and the saved system/light/dark choice, holds the app on the email-confirmation screen when the server requires it, asks new users the profile questions once, shows the single chat-style main screen and the pages opened from its menu, with Android back support. */
+What it does: Restores the secure session and the saved system/light/dark choice (dark, the site's navy look, when none is saved), loads the brand fonts, holds the app on the email-confirmation screen when the server requires it, asks new users the profile questions once, shows the single chat-style main screen and the pages opened from its menu, with Android back support. */
 
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
@@ -38,7 +38,7 @@ import { MainScreen } from "./src/screens/Main";
 import { ProfileScreen } from "./src/screens/Profile";
 import { VerifyScreen } from "./src/screens/Verify";
 import { AuditScreen, MemoryScreen } from "./src/screens/Workspace";
-import { applyDisplayFont, applyScheme, color, DISPLAY_FONTS, Scheme, scheme, SchemeChoice } from "./src/theme";
+import { applyBrandFonts, applyScheme, BRAND_FONTS, color, Scheme, scheme, SchemeChoice } from "./src/theme";
 import { Empty, Loading, restyle, Screen } from "./src/ui";
 
 type Session = { workspaceId: string; profilePending: boolean };
@@ -48,13 +48,13 @@ const SCHEME_KEY = "osalytix.scheme";
 
 export default function App() {
   const system = useColorScheme();
-  const [choice, setChoice] = useState<SchemeChoice>("system");
+  const [choice, setChoice] = useState<SchemeChoice>("dark");
   useEffect(() => {
     SecureStore.getItemAsync(SCHEME_KEY)
-      .then((saved) => (saved === "light" || saved === "dark" ? setChoice(saved) : undefined))
+      .then((saved) => (saved === "light" || saved === "dark" || saved === "system" ? setChoice(saved) : undefined))
       .catch(() => undefined);
   }, []);
-  const [fontsLoaded, fontError] = useFonts(DISPLAY_FONTS);
+  const [fontsLoaded, fontError] = useFonts(BRAND_FONTS);
   const [fontApplied, setFontApplied] = useState(false);
   const effective: Scheme = choice === "system" ? (system === "dark" ? "dark" : "light") : choice;
   if (scheme !== effective) {
@@ -62,7 +62,7 @@ export default function App() {
     restyle();
   }
   if (fontsLoaded && !fontApplied) {
-    applyDisplayFont();
+    applyBrandFonts();
     restyle();
     setFontApplied(true);
   }
@@ -70,12 +70,12 @@ export default function App() {
     choice,
     setChoice: (next: SchemeChoice) => {
       setChoice(next);
-      (next === "system" ? SecureStore.deleteItemAsync(SCHEME_KEY) : SecureStore.setItemAsync(SCHEME_KEY, next)).catch(() => undefined);
+      SecureStore.setItemAsync(SCHEME_KEY, next).catch(() => undefined);
     },
   };
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style={effective === "dark" ? "light" : "dark"} />
       <SchemeContext.Provider value={control}>
         {fontsLoaded || fontError ? <Root themeKey={effective} /> : <View style={{ flex: 1, backgroundColor: color.field }} />}
       </SchemeContext.Provider>

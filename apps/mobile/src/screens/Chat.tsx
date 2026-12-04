@@ -1,8 +1,8 @@
 /* Use case: The chat area of the phone app's main screen: talk to Osalytix about one data file.
-What it does: Creates or reopens a private thread, sends questions as background jobs (live activity steps, stop, resume after the app returns, plain /ask fallback) and shows each answer as a receipt with exact figures, tables, bars or trend lines, compound results, patterns, data maps, quoted sources, calculation evidence, clarification choices, follow-ups, saving and PDF/Excel/CSV/PNG export. */
+What it does: Creates or reopens a private thread, sends questions as background jobs (live activity steps, stop, resume after the app returns, plain /ask fallback) and shows each answer as an agent-window card (bold headline, teal-dot points, gradient charts, "Double-checked" only on verified calculations) with exact figures, tables, bars or trend lines, compound results, patterns, data maps, quoted sources, calculation evidence, clarification choices, follow-ups, saving and PDF/Excel/CSV/PNG export. */
 
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
+import { AppState, Pressable, ScrollView, ScrollViewInstance, StyleSheet, Text, TextInput, View } from "react-native";
 import { api, ApiError, downloadAndShare, MIME, newRequestId, rootOf, Source } from "../api";
 import {
   activityStages,
@@ -17,27 +17,33 @@ import {
   stageLabel,
 } from "../chat-job-values";
 import { useNav } from "../nav";
+import { Icon } from "../icons";
 import { color, font, space } from "../theme";
 import {
   Appear,
   Bars,
+  Bullets,
   Button,
   Chip,
   Choice,
   Disclosure,
   ErrorText,
   Figure,
+  Gradient,
+  Kicker,
   Line,
   Lines,
   Loading,
   Notice,
   P,
   Receipt,
+  Spark,
   Table,
   Trace,
   Toggle,
   Trend,
   exact,
+  themed,
   s,
   why,
 } from "../ui";
@@ -360,29 +366,30 @@ export function ChatView({
         {loading && <Loading label="Opening your chat…" />}
         {!loading && turns.length === 0 && !pending && !stalled && (
           <Appear style={{ gap: space(4), marginTop: space(2) }}>
-            <View style={{ backgroundColor: color.field, borderRadius: 20, padding: space(5), gap: space(4) }}>
-              <Text style={{ color: color.onFieldMuted, fontSize: 14, fontWeight: "600" }}>Ask Osalytix</Text>
-              <Text style={{ ...font.heading, fontSize: 32, lineHeight: 35, letterSpacing: -0.8, color: color.onField }} accessibilityRole="header">
-                What would you like to know?
-              </Text>
-              <Text style={{ color: color.onFieldMuted, fontSize: 15, lineHeight: 22 }}>
-                Ask in your own words, in any language. Every number is calculated from {source ? `"${source.datasetName}"` : "your file"}, then double-checked.
-              </Text>
-              <Trace onField steps={["Your file", "Read-only query", "Exact answer"]} />
+            <View style={local.window}>
+              <View style={local.windowBar}>
+                <View style={local.windowDot} />
+                <View style={local.windowDot} />
+                <View style={local.windowDot} />
+                <Text style={local.windowFile} numberOfLines={1}>
+                  osalytix · {source?.upload.filename ?? "your file"}
+                </Text>
+              </View>
+              <View style={{ padding: space(5), gap: space(4) }}>
+                <Kicker style={{ marginTop: 0 }}>Ask Osalytix</Kicker>
+                <Text style={{ ...font.heading, fontSize: 30, lineHeight: 35, letterSpacing: -0.9, color: color.text }} accessibilityRole="header">
+                  What would you like to know?
+                </Text>
+                <Text style={[s.muted, { fontSize: 15 }]}>
+                  Ask in your own words, in any language. Every number is calculated from {source ? `"${source.datasetName}"` : "your file"}, then double-checked.
+                </Text>
+                <Trace steps={["Your file", "Read-only query", "Exact answer"]} />
+              </View>
             </View>
-            <Text style={{ color: color.textMuted, fontSize: 14, fontWeight: "600" }}>Try one of these</Text>
-            <View style={{ gap: space(2) }}>
+            <Kicker>Ask a question</Kicker>
+            <View style={s.row}>
               {starters.map((item) => (
-                <Pressable
-                  key={item}
-                  onPress={() => send(item)}
-                  accessibilityRole="button"
-                  accessibilityLabel={item}
-                  style={({ pressed }) => [s.card, { flexDirection: "row", alignItems: "center", minHeight: 52, paddingVertical: space(3) }, pressed && { backgroundColor: color.surfaceHover, transform: [{ scale: 0.98 }] }]}
-                >
-                  <Text style={[s.p, { flex: 1, fontWeight: "500" }]}>{item}</Text>
-                  <Text style={{ color: color.primaryText, fontSize: 18 }}>→</Text>
-                </Pressable>
+                <Chip key={item} label={item} onPress={() => send(item)} />
               ))}
             </View>
           </Appear>
@@ -408,17 +415,20 @@ export function ChatView({
         ) : null}
         <ErrorText text={error} />
       </ScrollView>
-      <View style={{ flexDirection: "row", gap: space(2), alignItems: "flex-end", padding: space(3), borderTopWidth: 1, borderTopColor: color.border, backgroundColor: color.bg }}>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          placeholder="Ask a question…"
-          placeholderTextColor={color.textMuted}
-          multiline
-          maxLength={500}
-          style={[s.input, { flex: 1, maxHeight: 120, borderRadius: 22 }]}
-          accessibilityLabel="Your question"
-        />
+      <View style={local.composer}>
+        <View style={local.inputWrap}>
+          <Spark busy={!!pending} />
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            placeholder="Ask a question…"
+            placeholderTextColor={color.textMuted}
+            multiline
+            maxLength={500}
+            style={local.input}
+            accessibilityLabel="Your question"
+          />
+        </View>
         <Button label="Ask" onPress={() => send(text)} busy={!!pending} disabled={!text.trim()} style={{ minWidth: 72 }} />
       </View>
     </View>
@@ -431,18 +441,19 @@ function Activity({ watched, cancelling, onCancel }: { watched: Watched | null; 
   const stopping = !!job && (job.cancel_requested || job.status === "cancelling");
   return (
     <View
-      style={[s.receipt, { gap: space(3) }]}
+      style={[s.receipt, { gap: space(3), borderColor: color.sky }]}
       accessibilityLiveRegion="polite"
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space(3) }}>
-        <ActivityIndicator color={color.primaryText} />
+        <Spark busy />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 13, fontWeight: "600", color: color.primaryText }}>Working on it</Text>
+          <Text style={{ ...font.label, fontSize: 10.5, color: color.primaryText }}>Working on it</Text>
           <Text style={s.p}>{job ? jobHeadline(job) : "Sending your question…"}</Text>
         </View>
       </View>
       {steps.map((step) => (
-        <View key={step.stage} style={{ flexDirection: "row", justifyContent: "space-between", gap: space(3) }} accessible accessibilityLabel={`${stageLabel(step.stage)}: ${eventStatusLabel(step.status)}`}>
+        <View key={step.stage} style={{ flexDirection: "row", alignItems: "center", gap: space(3) }} accessible accessibilityLabel={`${stageLabel(step.stage)}: ${eventStatusLabel(step.status)}`}>
+          <View style={[local.stageDot, { backgroundColor: step.status === "completed" ? color.teal : color.borderStrong }]} />
           <Text style={[s.muted, { flex: 1 }]}>{stageLabel(step.stage)}</Text>
           <Text style={s.meta}>{eventStatusLabel(step.status)}</Text>
         </View>
@@ -457,10 +468,11 @@ function Activity({ watched, cancelling, onCancel }: { watched: Watched | null; 
 function Question({ text }: { text: string }) {
   return (
     <View
-      style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: color.primary, borderRadius: 18, borderBottomRightRadius: 4, paddingVertical: space(3), paddingHorizontal: space(4) }}
+      style={local.question}
       accessibilityLabel={`You asked: ${text}`}
     >
-      <Text style={{ color: color.onPrimary, fontSize: 15, lineHeight: 21 }}>{text}</Text>
+      <Gradient />
+      <Text style={{ ...font.medium, color: color.onPrimary, fontSize: 15, lineHeight: 21 }}>{text}</Text>
     </View>
   );
 }
@@ -494,7 +506,7 @@ function Evidence({ lineage, title = "How this was calculated" }: { lineage: Lin
       <Line label="Calculation" value={lineage.aggregation} />
       {lineage.grouping?.length ? <Line label="Grouped by" value={lineage.grouping.join(", ")} /> : null}
       <P muted>{lineage.filters.length ? `Filters: ${lineage.filters.join("; ")}` : "All source records included."}</P>
-      <Text selectable style={{ fontFamily: font.mono, fontSize: 11, color: color.text, backgroundColor: color.surfaceHover, padding: space(2), borderRadius: 6 }}>
+      <Text selectable style={{ fontFamily: font.mono, fontSize: 11, lineHeight: 17, color: color.text, backgroundColor: color.surfaceSunken, borderWidth: 1, borderColor: color.border, padding: space(3), borderRadius: 10 }}>
         {lineage.sql}
       </Text>
       <P muted>Model route: {lineage.model_route ?? "Structured query"}</P>
@@ -733,9 +745,12 @@ function TurnView({
               style={{ marginVertical: space(1) }}
             />
           ) : null}
-          {(a?.narrative?.segments ?? []).map((seg) => (
-            <P key={seg.statement_id}>{seg.text}</P>
-          ))}
+          {a?.narrative?.segments?.length ? (
+            <>
+              <Text style={local.headline}>{a.narrative.segments[0].text}</Text>
+              <Bullets items={a.narrative.segments.slice(1).map((seg) => seg.text)} />
+            </>
+          ) : null}
           {main === "diagram" && a?.diagram ? <DiagramView diagram={a.diagram} /> : null}
           {main === "report" && a?.report ? (
             <>
@@ -765,11 +780,15 @@ function TurnView({
             ? message
                 .split("\n")
                 .filter(Boolean)
-                .map((line, i) => (
-                  <Text key={i} style={[s.p, line.length < 48 && !/[.?!:]$/.test(line) && { ...font.heading, fontSize: 17 }]}>
-                    {line}
-                  </Text>
-                ))
+                .map((line, i) =>
+                  /^\s*[-•*]\s+/.test(line) ? (
+                    <Bullets key={i} items={[line.replace(/^\s*[-•*]\s+/, "")]} />
+                  ) : (
+                    <Text key={i} style={[s.p, line.length < 48 && !/[.?!:]$/.test(line) && local.headline]}>
+                      {line}
+                    </Text>
+                  ),
+                )
             : null}
           {turn.status === "failed" ? <ErrorText text="This question could not be answered. Try asking it another way." /> : null}
           {turn.status === "partial" ? <Notice text="Partial answer — check the limitations below." /> : null}
@@ -777,7 +796,7 @@ function TurnView({
             <View style={{ gap: space(2) }}>
               <Text style={s.meta}>Quoted from your documents</Text>
               {a.citations.map((c) => (
-                <View key={c.chunk_id} style={{ borderLeftWidth: 3, borderLeftColor: color.primary, paddingLeft: space(3) }}>
+                <View key={c.chunk_id} style={{ borderLeftWidth: 3, borderLeftColor: color.sky, paddingLeft: space(3) }}>
                   <Text style={[s.p, { fontStyle: "italic" }]}>“{c.text}”</Text>
                   <Text style={s.meta}>{c.name}</Text>
                 </View>
@@ -844,3 +863,49 @@ function TurnView({
     </Appear>
   );
 }
+
+const local = themed(() =>
+  StyleSheet.create({
+  window: {
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: color.borderStrong,
+    backgroundColor: color.surface,
+    overflow: "hidden",
+    shadowColor: color.sky,
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  windowBar: { flexDirection: "row", alignItems: "center", gap: space(2), paddingHorizontal: space(4), paddingVertical: space(3), borderBottomWidth: 1, borderBottomColor: color.border, backgroundColor: color.glow },
+  windowDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.borderStrong },
+  windowFile: { flex: 1, textAlign: "right", fontFamily: font.mono, fontSize: 11, letterSpacing: 0.6, color: color.textMuted },
+  composer: { flexDirection: "row", gap: space(2), alignItems: "flex-end", padding: space(3), borderTopWidth: 1, borderTopColor: color.border, backgroundColor: color.bg },
+  inputWrap: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: space(2.5),
+    minHeight: 50,
+    paddingVertical: space(2.5),
+    paddingHorizontal: space(2.5),
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: color.borderStrong,
+    backgroundColor: color.surfaceSunken,
+  },
+  input: { flex: 1, maxHeight: 120, minHeight: 30, paddingVertical: 4, fontSize: 16, color: color.text, ...font.body },
+  question: {
+    alignSelf: "flex-end",
+    maxWidth: "85%",
+    overflow: "hidden",
+    backgroundColor: color.primary,
+    borderRadius: 18,
+    borderBottomRightRadius: 4,
+    paddingVertical: space(3),
+    paddingHorizontal: space(4),
+  },
+  headline: { ...font.headingSemi, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: color.text },
+  stageDot: { width: 8, height: 8, borderRadius: 4 },
+}),
+);
