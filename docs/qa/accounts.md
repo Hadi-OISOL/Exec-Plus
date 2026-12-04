@@ -116,10 +116,13 @@ call the endpoints above. The phone app was not changed.
 
 - Backend: new `test_email_verification.py` (7), `test_onboarding_resume.py` (3),
   `test_error_messages.py` (1), plus account, profile, migration, plan, usage, Google,
-  OAuth, session and understanding test files. Ruff check and mypy clean; ruff
-  format clean for changed files (14 untouched files were already unformatted
-  under ruff 0.17 on `phase2`).
-- Web: typecheck, lint (2 existing `<img>` warnings), 155 unit tests, `next build`.
+  OAuth, session and understanding test files: 659 passed, 0 failed (55 files, own
+  test database). Ruff check and mypy clean; ruff format clean for changed files
+  (14 untouched files were already unformatted under ruff 0.17 on `phase2`).
+- Web: typecheck, lint (2 existing `<img>` warnings), 155 unit tests.
+- Not completed: `next build` stopped on this machine with Next.js's own
+  "known security vulnerability, upgrade Next.js" check (not caused by this change);
+  a Next.js upgrade is worth scheduling separately.
 - Not run: the Playwright browser suite, the full backend suite, real SMTP sending.
 
 ## Owner decisions needed
