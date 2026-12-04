@@ -149,7 +149,7 @@ export function AnswerVisualization(props: AnswerVisualizationProps) {
       <>
         <header className={styles.header}>
           <div>
-            <span className={styles.eyebrow}>{mode === "table" ? "THE RETURNED VALUES" : chart === "line" ? "FOLLOW THE SERIES" : chart === "pie" ? "SEE THE SHARES" : "COMPARE THE CATEGORIES"}</span>
+            <span className={styles.eyebrow}>{mode === "table" ? "The returned values" : chart === "line" ? "Follow the series" : chart === "pie" ? "See the shares" : "Compare the categories"}</span>
             <h3 id={`${id}-${expanded ? "expanded" : "inline"}`}>{title}</h3>
             {mode === "table" && <p className={styles.fieldCaption}>{columns.join(" · ")}</p>}
           </div>

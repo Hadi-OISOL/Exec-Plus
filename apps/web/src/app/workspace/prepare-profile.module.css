@@ -5,7 +5,7 @@ What it does: Styles the active-file overview, honest checks and expandable tool
 .profile .heading { display: flex; align-items: center; gap: 15px; margin-bottom: 26px; }
 .headingIcon { display: grid; place-items: center; width: 46px; height: 46px; flex: 0 0 auto; border-radius: 13px; color: var(--green); background: var(--color-surface-sunken); }
 .profile .heading h2 { margin: 5px 0 0; font-size: clamp(22px, 2vw, 29px); line-height: 1.25; font-weight: 650; font-family: var(--font-display); text-wrap: balance; }
-.profile .eyebrow { margin: 0; color: var(--color-text-secondary); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.profile .eyebrow { margin: 0; color: var(--color-text-secondary); font-size: 12px; font-weight: 700; letter-spacing: 0; }
 .profile .notice:empty { display: none; }
 .profile .notice:not(:empty) { padding: 12px 15px; background: var(--color-surface-sunken); border-radius: 9px; }
 .overview { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; margin-bottom: 30px; }
@@ -77,7 +77,7 @@ What it does: Styles the active-file overview, honest checks and expandable tool
   .profile .heading { align-items: flex-start; gap: 11px; }
   .headingIcon { width: 36px; height: 36px; border-radius: 10px; }
   .profile .heading h2 { font-size: 22px; }
-  .profile .eyebrow { font-size: 12px; letter-spacing: .05em; }
+  .profile .eyebrow { font-size: 12px; letter-spacing: 0; }
   .snapshot, .nextStep { padding: 18px; }
   .profile .dimensions { font-size: 21px; }
   .score > span { align-items: flex-start; flex-direction: column; gap: 7px; }

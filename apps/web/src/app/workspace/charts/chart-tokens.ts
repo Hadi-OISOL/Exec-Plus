@@ -1,5 +1,5 @@
 /* Use case: Gives every kit chart one shared light and dark appearance.
-What it does: Supplies the receipt palette (ink green, saffron, saffron-ink, mint, olive, brown, slate-teal, sand) as fallbacks and resolves the page's design tokens (--chart-1…8, then --color-text, --color-text-muted, --color-border, --color-surface) at render time, including a brown → paper → green diverging ramp mixed from those tokens. */
+What it does: Supplies the validated ultramarine palette (indigo, orange, teal, amber, pink, green, sky, red) as fallbacks and resolves the page's design tokens (--chart-1…8, then --color-text, --color-text-muted, --color-border, --color-surface) at render time, including an orange → surface → indigo diverging ramp mixed from those tokens. */
 
 export type ChartTokens = {
   series: string[];
@@ -13,16 +13,16 @@ export type ChartTokens = {
 };
 
 const light: ChartTokens = {
-  series: ["#0f3b2e", "#ff9f1c", "#8a4600", "#9fd8b8", "#6b7f3a", "#a0522d", "#2f6f6f", "#d9b26f"],
-  ink: "#14201b", muted: "#5a665f", grid: "#d8cfb6", surface: "#f4ecd8", other: "#a39a84",
+  series: ["#4f46e5", "#f47230", "#00a88f", "#e2a100", "#d9488f", "#11823b", "#2e9be6", "#e5484d"],
+  ink: "#0e1330", muted: "#5a6283", grid: "#e4e8f4", surface: "#ffffff", other: "#9aa1bd",
   font: "Inter, system-ui, sans-serif",
-  diverging: ["#a0522d", "#c48a6c", "#e2c3ad", "#f4ecd8", "#a9c9b3", "#5b8f77", "#0f3b2e"],
+  diverging: ["#f47230", "#f8a57b", "#fcd8c6", "#ffffff", "#cbc8fa", "#8d87ef", "#4f46e5"],
 };
 const dark: ChartTokens = {
-  series: ["#7fc9a3", "#ff9f1c", "#e0924a", "#c7eed8", "#a8bf6a", "#d58a62", "#6fb3b3", "#e8c98a"],
-  ink: "#efe7d4", muted: "#a9b8ad", grid: "#2a4a3d", surface: "#0f2a21", other: "#6e8277",
+  series: ["#8b85ff", "#e46c30", "#0ea488", "#c48c08", "#e66aa6", "#2fa654", "#3a9ce0", "#ef6468"],
+  ink: "#eceefb", muted: "#9298bd", grid: "#262c52", surface: "#111530", other: "#5d6390",
   font: light.font,
-  diverging: ["#d58a62", "#a86a4c", "#5c4537", "#0f2a21", "#2d5744", "#56937a", "#7fc9a3"],
+  diverging: ["#e46c30", "#9a4a2e", "#4f2e2c", "#111530", "#33336f", "#5f5bb8", "#8b85ff"],
 };
 
 export function defaultTokens(isDark: boolean): ChartTokens {
@@ -50,7 +50,7 @@ export function readTokens(element: HTMLElement, isDark: boolean): ChartTokens {
   try {
     const series = base.series.map((color, index) => resolve(`--chart-${index + 1}`, color));
     const surface = resolve("--chart-surface", base.surface, "--color-surface");
-    const [brown, green] = [series[5], series[0]];
+    const [negative, positive] = [series[1], series[0]];
     return {
       ...base,
       series,
@@ -59,7 +59,7 @@ export function readTokens(element: HTMLElement, isDark: boolean): ChartTokens {
       muted: resolve("--chart-muted", base.muted, "--color-text-muted"),
       grid: resolve("--chart-grid", base.grid, "--color-border"),
       font: getComputedStyle(element).fontFamily || base.font,
-      diverging: [brown, mix(brown, 60, surface, base.diverging[1]), mix(brown, 28, surface, base.diverging[2]), surface, mix(green, 28, surface, base.diverging[4]), mix(green, 60, surface, base.diverging[5]), green],
+      diverging: [negative, mix(negative, 60, surface, base.diverging[1]), mix(negative, 28, surface, base.diverging[2]), surface, mix(positive, 28, surface, base.diverging[4]), mix(positive, 60, surface, base.diverging[5]), positive],
     };
   } finally {
     probe.remove();

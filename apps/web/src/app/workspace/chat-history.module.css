@@ -11,7 +11,7 @@ What it does: Docks it left on desktop, slides it in as a drawer on phones and u
 .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .empty { margin: var(--space-2) 0; color: var(--color-text-muted); }
 .list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.group { margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-2); color: var(--color-text-muted); font-size: var(--text-overline); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.group { margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-2); color: var(--color-text-muted); font-size: var(--text-overline); font-weight: 600; letter-spacing: 0.04em; }
 .group:first-child { margin-top: 0; }
 .item { position: relative; display: flex; align-items: center; min-width: 0; border-radius: var(--radius-md); }
 .item:hover, .item:focus-within { background: var(--color-surface-hover); }
