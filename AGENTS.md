@@ -40,6 +40,28 @@ Read this file, `ROADMAP.md`, and `docs/decisions/architecture.md` before changi
 
 ## Current state
 
+### December 4 — QA release-readiness work, new "Ultramarine & Signal" UI, phone parity (not deployed)
+
+- Branch **release-dec** (pushed; not on the VPS) merges qa-security, qa-correctness, qa-accounts,
+  ui-redesign and mobile-parity on top of phase2. Evidence per area lives in `docs/qa/*.md`;
+  design direction in `docs/design/direction-2026-12.md` (owner rejected the receipt look).
+- Security: 283-route classification + cross-workspace sweep (no leaks), prompt-injection fix
+  (`_model_text`, `TRUST_CLAIM`), API docs off unless `EXECPLUS_API_DOCS_ENABLED`/local,
+  CSV formula escaping (`spreadsheet_text`). Correctness: 92 new edge-data/export/ingestion
+  tests, 5 bugs fixed, flags `EXECPLUS_EXOTIC_READERS_ENABLED`, `EXECPLUS_FORECASTING_ENABLED`,
+  `EXECPLUS_DECISION_ANALYSIS_ENABLED` (all on). Accounts: migration **0036** (email
+  verification table, `local_accounts.email_verified_at` backfilled, `user_profiles.resume_at`),
+  `EXECPLUS_EMAIL_VERIFICATION=off|notice|required`, self-service reset by email code.
+  Next.js 16.4.6 (16.4.4 advisories). Legal pages are labelled drafts.
+- Evidence: full backend suite on release-dec all pass except the two known pre-existing
+  `test_object_read_locking` cases; web typecheck/lint/153 unit tests/next build; mobile tsc,
+  selfcheck, iOS export. Browser suite only partly run (38 specs by the UI agent); nothing
+  checked on a real phone or live server.
+- Deploy kit: `data/verification/2026-12-04-claude-release/` (0035→0036 migration variant).
+  On deploy also add the current Expo LAN address to `EXECPLUS_MOBILE_RETURN_URLS`.
+- Owner/CEO decisions open: which modules to switch off at launch, verification strictness and
+  email provider, paid plans/billing, final legal text, Google browser-key referrer restriction.
+
 ### November 25 — Plan allowance roll-over and phone app redesign
 
 - Releases **e74b97e5463b3977** (commit 4465801) then **cff39c4e216fb1b4** (commit 28a5232) are
