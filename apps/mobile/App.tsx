@@ -1,13 +1,14 @@
 /* Use case: Entry point of the Osalytix phone app.
-What it does: Restores the secure session, asks new users the profile questions once, shows the single chat-style main screen and the pages opened from its menu, with Android back support. */
+What it does: Restores the secure session and the saved system/light/dark choice, asks new users the profile questions once, shows the single chat-style main screen and the pages opened from its menu, with Android back support. */
 
 import { StatusBar } from "expo-status-bar";
+import * as SecureStore from "expo-secure-store";
 import { ReactElement, useCallback, useEffect, useState } from "react";
-import { BackHandler, Text, View } from "react-native";
+import { BackHandler, Text, useColorScheme, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { api, ApiError, loadToken, saveToken } from "./src/api";
 import type { Source } from "./src/api";
-import { Focus, NavContext, Route } from "./src/nav";
+import { Focus, NavContext, Route, SchemeContext } from "./src/nav";
 import { AccountScreen } from "./src/screens/Account";
 import { AdminScreen } from "./src/screens/Admin";
 import { AnomaliesScreen } from "./src/screens/Anomalies";
@@ -35,22 +36,45 @@ import { FilesScreen } from "./src/screens/Files";
 import { MainScreen } from "./src/screens/Main";
 import { ProfileScreen } from "./src/screens/Profile";
 import { AuditScreen, MemoryScreen } from "./src/screens/Workspace";
-import { color } from "./src/theme";
-import { Empty, Loading, Screen } from "./src/ui";
+import { applyScheme, color, Scheme, scheme, SchemeChoice } from "./src/theme";
+import { Empty, Loading, restyle, Screen } from "./src/ui";
 
 type Session = { workspaceId: string; profilePending: boolean };
 const START: Focus = { mode: "chat", tab: "insights", chatKey: 0 };
 
+const SCHEME_KEY = "osalytix.scheme";
+
 export default function App() {
+  const system = useColorScheme();
+  const [choice, setChoice] = useState<SchemeChoice>("system");
+  useEffect(() => {
+    SecureStore.getItemAsync(SCHEME_KEY)
+      .then((saved) => (saved === "light" || saved === "dark" ? setChoice(saved) : undefined))
+      .catch(() => undefined);
+  }, []);
+  const effective: Scheme = choice === "system" ? (system === "dark" ? "dark" : "light") : choice;
+  if (scheme !== effective) {
+    applyScheme(effective);
+    restyle();
+  }
+  const control = {
+    choice,
+    setChoice: (next: SchemeChoice) => {
+      setChoice(next);
+      (next === "system" ? SecureStore.deleteItemAsync(SCHEME_KEY) : SecureStore.setItemAsync(SCHEME_KEY, next)).catch(() => undefined);
+    },
+  };
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <Root />
+      <SchemeContext.Provider value={control}>
+        <Root themeKey={effective} />
+      </SchemeContext.Provider>
     </SafeAreaProvider>
   );
 }
 
-function Root() {
+function Root({ themeKey }: { themeKey: Scheme }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [stack, setStack] = useState<Route[]>([{ name: "main" }]);
   const [focus, setFocus] = useState<Focus>(START);
@@ -102,16 +126,16 @@ function Root() {
 
   if (session === null)
     return (
-      <View style={{ flex: 1 }}>
+      <View key={themeKey} style={{ flex: 1 }}>
         {bootError ? (
-          <Text style={{ backgroundColor: color.danger, color: color.white, padding: 12, paddingTop: 48 }}>{bootError}</Text>
+          <Text accessibilityRole="alert" style={{ backgroundColor: color.card, color: color.danger, fontWeight: "600", padding: 12, paddingTop: 48 }}>{bootError}</Text>
         ) : null}
         <AuthScreen onSignedIn={start} />
       </View>
     );
 
   if (session.profilePending)
-    return <ProfileScreen onDone={() => setSession({ ...session, profilePending: false })} />;
+    return <ProfileScreen key={themeKey} onDone={() => setSession({ ...session, profilePending: false })} />;
 
   const nav = {
     push: (next: Route) => setStack((s) => [...s, next]),
@@ -136,7 +160,7 @@ function Root() {
 
   return (
     <NavContext.Provider value={nav}>
-      <View style={{ flex: 1, backgroundColor: color.field }}>
+      <View key={themeKey} style={{ flex: 1, backgroundColor: color.field }}>
         {route.name === "main" ? <MainScreen focus={focus} setFocus={setFocus} /> : renderRoute(route, session.workspaceId, back)}
       </View>
     </NavContext.Provider>

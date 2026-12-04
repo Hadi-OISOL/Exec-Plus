@@ -163,12 +163,12 @@ export function Button({
       ]}
     >
       {busy ? (
-        <ActivityIndicator color={kind === "primary" ? color.ink : color.field} />
+        <ActivityIndicator color={kind === "primary" ? color.onSaffron : color.accent} />
       ) : (
         <Text
           style={[
             s.buttonText,
-            kind === "secondary" && { color: color.field },
+            kind === "secondary" && { color: color.accent },
             kind === "ghost" && { color: color.saffronInk },
             kind === "danger" && { color: color.danger },
           ]}
@@ -190,7 +190,7 @@ export function Field({ label, help, ...props }: TextInputProps & { label: strin
         accessibilityLabel={label}
         accessibilityHint={help}
         {...props}
-        style={[s.input, focused && { borderColor: color.field }, props.multiline && { minHeight: 88, textAlignVertical: "top" }, props.style]}
+        style={[s.input, focused && { borderColor: color.accent }, props.multiline && { minHeight: 88, textAlignVertical: "top" }, props.style]}
         onFocus={(e) => {
           setFocused(true);
           props.onFocus?.(e);
@@ -210,7 +210,7 @@ export function Card({ children, style, tone }: { children: ReactNode; style?: V
 }
 
 export function Stamp({ label, tone = "field" }: { label: string; tone?: "field" | "saffron" | "danger" | "muted" }) {
-  const ink = tone === "saffron" ? color.saffronInk : tone === "danger" ? color.danger : tone === "muted" ? color.muted : color.field;
+  const ink = tone === "saffron" ? color.saffronInk : tone === "danger" ? color.danger : tone === "muted" ? color.muted : color.accent;
   return (
     <Text style={[s.stamp, { color: ink, borderColor: ink }]} accessibilityLabel={`Status: ${label}`}>
       {label.toUpperCase()}
@@ -308,9 +308,9 @@ export function Chip({
       accessibilityLabel={label}
       accessibilityState={{ selected: !!active, disabled: !!disabled }}
       hitSlop={4}
-      style={({ pressed }) => [s.chip, active && s.chipActive, pressed && !active && { backgroundColor: "#efe5cc" }, disabled && { opacity: 0.5 }]}
+      style={({ pressed }) => [s.chip, active && s.chipActive, pressed && !active && { backgroundColor: color.pressed }, disabled && { opacity: 0.5 }]}
     >
-      <Text style={[s.chipText, active && { color: color.paper }]} numberOfLines={2}>
+      <Text style={[s.chipText, active && { color: color.onField }]} numberOfLines={2}>
         {active ? "✓ " : ""}
         {label}
       </Text>
@@ -343,7 +343,7 @@ export function Choice<T extends string>({
               accessibilityState={{ selected: on }}
               style={[s.segmentItem, on && s.segmentOn]}
             >
-              <Text style={[s.segmentText, on && { color: color.paper }]} numberOfLines={1}>
+              <Text style={[s.segmentText, on && { color: color.onField }]} numberOfLines={1}>
                 {text}
               </Text>
             </Pressable>
@@ -385,7 +385,7 @@ export function Toggle({ label, value, onChange }: { label: string; value: boole
       accessibilityState={{ checked: value }}
       style={s.toggle}
     >
-      <View style={[s.box, value && s.boxOn]}>{value ? <Text style={{ color: color.paper, fontWeight: "900" }}>✓</Text> : null}</View>
+      <View style={[s.box, value && s.boxOn]}>{value ? <Text style={{ color: color.onField, fontWeight: "900" }}>✓</Text> : null}</View>
       <Text style={[s.p, { flex: 1 }]}>{label}</Text>
     </Pressable>
   );
@@ -409,7 +409,7 @@ export function ListItem({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
-      style={({ pressed }) => [s.listItem, pressed && { backgroundColor: "#efe5cc" }]}
+      style={({ pressed }) => [s.listItem, pressed && { backgroundColor: color.pressed }]}
     >
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={s.listTitle} numberOfLines={2}>
@@ -451,7 +451,7 @@ export function Disclosure({ title, children, initiallyOpen = false }: { title: 
 
 export function Notice({ text, tone = "info" }: { text: string; tone?: "info" | "success" | "error" }) {
   if (!text) return null;
-  const bar = tone === "error" ? color.danger : tone === "success" ? color.field : color.saffron;
+  const bar = tone === "error" ? color.danger : tone === "success" ? color.accent : color.saffron;
   return (
     <View style={[s.notice, { borderLeftColor: bar }]} accessibilityRole={tone === "error" ? "alert" : undefined} accessibilityLiveRegion="polite">
       <Text style={[s.p, tone === "error" && { color: color.danger, fontWeight: "600" }]}>{text}</Text>
@@ -475,7 +475,7 @@ export function Empty({ title, text, action, onAction }: { title: string; text?:
 export function Loading({ label }: { label: string }) {
   return (
     <View style={{ paddingVertical: space(10), alignItems: "center", gap: space(3) }} accessibilityLiveRegion="polite">
-      <ActivityIndicator color={color.field} size="large" />
+      <ActivityIndicator color={color.accent} size="large" />
       <Text style={[s.muted, { textAlign: "center" }]}>{label}</Text>
     </View>
   );
@@ -566,7 +566,7 @@ export function Trend({ rows, height = 120 }: { rows: { label: string; value: un
     <View style={{ marginTop: space(3) }} accessible accessibilityLabel={`Line chart from ${rows[0].label} to ${rows[rows.length - 1].label}`}>
       <Svg width="100%" height={height} viewBox="0 0 100 100" preserveAspectRatio="none">
         <Path d={`${d} L100 100 L0 100 Z`} fill={color.mint} opacity={0.35} />
-        <Path d={d} stroke={color.field} strokeWidth={2} fill="none" vectorEffect="non-scaling-stroke" />
+        <Path d={d} stroke={color.accent} strokeWidth={2} fill="none" vectorEffect="non-scaling-stroke" />
       </Svg>
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Text style={s.meta}>{rows[0].label}</Text>
@@ -591,7 +591,7 @@ export function Table({ columns, rows, limit = 50 }: { columns: string[]; rows: 
             ))}
           </View>
           {rows.slice(0, limit).map((row, i) => (
-            <View key={i} style={[s.tr, i % 2 === 1 && { backgroundColor: "#f8f0dc" }]}>
+            <View key={i} style={[s.tr, i % 2 === 1 && { backgroundColor: color.zebra }]}>
               {row.map((cell, j) => (
                 <Text key={j} style={[s.td, numeric(cell) && s.tdNum]} numberOfLines={2} selectable>
                   {raw(cell)}
@@ -606,24 +606,24 @@ export function Table({ columns, rows, limit = 50 }: { columns: string[]; rows: 
   );
 }
 
-export const s = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   safe: { flex: 1, backgroundColor: color.field },
   header: { paddingHorizontal: space(5), paddingTop: space(2), paddingBottom: space(5) },
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 44 },
-  brand: { color: color.paper, fontWeight: "700", letterSpacing: 0.3 },
+  brand: { color: color.onField, fontWeight: "700", letterSpacing: 0.3 },
   brandMark: { color: color.saffron, fontFamily: font.serif },
   backButton: { minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: space(2), marginLeft: -space(2), borderRadius: 22 },
   back: { color: color.mint, fontSize: 16, fontWeight: "600" },
   kicker: { color: color.mint, fontSize: 11, fontWeight: "700", letterSpacing: 1.8, marginTop: space(3) },
-  title: { color: color.paper, fontFamily: font.serif, fontSize: 30, lineHeight: 36, marginTop: space(1) },
+  title: { color: color.onField, fontFamily: font.serif, fontSize: 30, lineHeight: 36, marginTop: space(1) },
   paper: { flex: 1, backgroundColor: color.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: "hidden" },
   body: { padding: space(5), paddingBottom: space(16), gap: space(4) },
   button: { minHeight: 50, borderRadius: 14, paddingHorizontal: space(5), alignItems: "center", justifyContent: "center" },
-  primary: { backgroundColor: color.saffron, borderBottomWidth: 3, borderBottomColor: "#d97e00" },
-  secondary: { backgroundColor: color.card, borderWidth: 1.5, borderColor: color.field },
+  primary: { backgroundColor: color.saffron, borderBottomWidth: 3, borderBottomColor: color.saffronEdge },
+  secondary: { backgroundColor: color.card, borderWidth: 1.5, borderColor: color.accent },
   ghost: { backgroundColor: "transparent", minHeight: 44, paddingHorizontal: space(3) },
   dangerButton: { backgroundColor: color.card, borderWidth: 1.5, borderColor: color.danger },
-  buttonText: { color: color.ink, fontSize: 16, fontWeight: "700", textAlign: "center" },
+  buttonText: { color: color.onSaffron, fontSize: 16, fontWeight: "700", textAlign: "center" },
   label: { color: color.ink, fontWeight: "700", marginBottom: space(1.5), fontSize: 14 },
   input: {
     backgroundColor: color.card,
@@ -637,9 +637,9 @@ export const s = StyleSheet.create({
     color: color.ink,
   },
   card: { backgroundColor: color.card, borderRadius: 16, padding: space(4), borderWidth: 1, borderColor: color.line, gap: space(1) },
-  cardField: { backgroundColor: color.field, borderColor: color.field },
+  cardField: { backgroundColor: color.field, borderColor: color.accent },
   receiptWrap: {
-    shadowColor: "#3a2e10",
+    shadowColor: color.shadow,
     shadowOpacity: 0.1,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -675,12 +675,12 @@ export const s = StyleSheet.create({
     gap: space(3),
     paddingVertical: space(1.5),
     borderBottomWidth: 1,
-    borderBottomColor: "#efe5cc",
+    borderBottomColor: color.pressed,
   },
   lineLabel: { flex: 1, color: color.ink, fontSize: 14 },
   lineValue: { fontFamily: font.mono, color: color.ink, fontSize: 14, textAlign: "right", flexShrink: 1 },
   figureLabel: { color: color.muted, fontSize: 13, fontWeight: "600" },
-  figure: { fontFamily: font.serif, color: color.field },
+  figure: { fontFamily: font.serif, color: color.accent },
   chip: {
     minHeight: 44,
     justifyContent: "center",
@@ -688,18 +688,18 @@ export const s = StyleSheet.create({
     paddingVertical: space(2),
     borderRadius: 999,
     borderWidth: 1.5,
-    borderColor: color.field,
+    borderColor: color.accent,
     backgroundColor: color.card,
     maxWidth: "100%",
   },
   chipActive: { backgroundColor: color.field },
-  chipText: { color: color.field, fontWeight: "600", fontSize: 14 },
-  segment: { flexDirection: "row", backgroundColor: "#e9dec3", borderRadius: 14, padding: 3, gap: 3 },
+  chipText: { color: color.accent, fontWeight: "600", fontSize: 14 },
+  segment: { flexDirection: "row", backgroundColor: color.track, borderRadius: 14, padding: 3, gap: 3 },
   segmentItem: { flex: 1, minHeight: 42, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: space(2) },
   segmentOn: { backgroundColor: color.field },
-  segmentText: { color: color.field, fontWeight: "700", fontSize: 14 },
+  segmentText: { color: color.accent, fontWeight: "700", fontSize: 14 },
   toggle: { flexDirection: "row", alignItems: "center", gap: space(3), minHeight: 48 },
-  box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.field, alignItems: "center", justifyContent: "center", backgroundColor: color.card },
+  box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.accent, alignItems: "center", justifyContent: "center", backgroundColor: color.card },
   boxOn: { backgroundColor: color.field },
   listItem: {
     flexDirection: "row",
@@ -729,7 +729,7 @@ export const s = StyleSheet.create({
   barLabelRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4, gap: space(2) },
   barLabel: { flex: 1, color: color.ink, fontSize: 13 },
   barValue: { fontFamily: font.mono, color: color.ink, fontSize: 13 },
-  barTrack: { height: 10, backgroundColor: "#ebe1c8", borderRadius: 5, overflow: "hidden" },
+  barTrack: { height: 10, backgroundColor: color.track, borderRadius: 5, overflow: "hidden" },
   barFill: { height: 10, backgroundColor: color.field, borderRadius: 5 },
   tr: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: color.line },
   td: { width: 124, paddingVertical: space(2), paddingHorizontal: space(1.5), fontFamily: font.mono, fontSize: 12, color: color.ink },
@@ -737,3 +737,9 @@ export const s = StyleSheet.create({
   th: { fontFamily: undefined, fontWeight: "700" },
   row: { flexDirection: "row", flexWrap: "wrap", gap: space(2) },
 });
+
+export const s = makeStyles();
+
+export function restyle() {
+  Object.assign(s, makeStyles());
+}

@@ -160,7 +160,7 @@ export function Quality({ source }: { source: Source }) {
     <>
       <Card>
         <Text style={s.muted}>File consistency score</Text>
-        <Text style={{ fontFamily: font.serif, fontSize: 40, color: color.field }}>{exact(data.legacy_profile_score)}</Text>
+        <Text style={{ fontFamily: font.serif, fontSize: 40, color: color.accent }}>{exact(data.legacy_profile_score)}</Text>
         <P muted>{problems.length ? `${problems.length} checks found something to review.` : "Every basic check passed."}</P>
       </Card>
       {data.findings.map((f, i) => (

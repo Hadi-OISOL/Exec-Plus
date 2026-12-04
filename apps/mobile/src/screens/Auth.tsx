@@ -116,7 +116,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
           onPress={busy ? undefined : google}
           accessibilityRole="button"
           accessibilityLabel="Continue with Google"
-          style={({ pressed }) => [s.button, s.secondary, { flexDirection: "row", gap: space(3), borderColor: color.line, backgroundColor: color.white }, (pressed || busy) && { opacity: 0.7 }]}
+          style={({ pressed }) => [s.button, s.secondary, { flexDirection: "row", gap: space(3), borderColor: color.line, backgroundColor: color.card }, (pressed || busy) && { opacity: 0.7 }]}
         >
           <GoogleMark />
           <Text style={[s.buttonText, { color: color.ink }]}>Continue with Google</Text>

@@ -156,7 +156,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
               style={{ flex: 1, alignItems: "center", paddingVertical: space(2.5) }}
             >
               <Text style={{ fontSize: 20, color: active ? color.saffronInk : color.muted }}>{glyph}</Text>
-              <Text style={{ fontSize: 13, fontWeight: active ? "800" : "600", color: active ? color.field : color.muted }}>{label}</Text>
+              <Text style={{ fontSize: 13, fontWeight: active ? "800" : "600", color: active ? color.accent : color.muted }}>{label}</Text>
               {active && <View style={{ height: 3, width: 28, backgroundColor: color.saffron, borderRadius: 2, marginTop: 3 }} />}
             </Pressable>
           );

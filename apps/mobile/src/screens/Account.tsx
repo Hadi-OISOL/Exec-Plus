@@ -1,12 +1,18 @@
 /* Use case: The phone app's account page.
-What it does: Shows who is signed in, the workspace plan and usage from the live API, lets the user redo the profile questions, open the website and sign out. */
+What it does: Shows who is signed in, the workspace plan and usage from the live API, lets the user pick system/light/dark, redo the profile questions, open the website and sign out. */
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { api, SITE } from "../api";
-import { useNav } from "../nav";
+import { SchemeContext, useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Button, Card, ErrorText, H, Loading, P, Receipt, Screen } from "../ui";
+import { Button, Card, Choice, ErrorText, H, Loading, P, Receipt, Screen } from "../ui";
+
+const SCHEMES = [
+  ["system", "System"],
+  ["light", "Light"],
+  ["dark", "Dark"],
+] as const;
 
 type Me = { email: string; display_name: string };
 type Usage = { assignment: { plan_key: string; ends_at: string }; allowances: Record<string, { limit: number | null; used: number; state: string }> };
@@ -24,6 +30,7 @@ const LABEL: Record<string, string> = {
 
 export function AccountScreen() {
   const nav = useNav();
+  const scheme = useContext(SchemeContext);
   const [me, setMe] = useState<Me | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [error, setError] = useState("");
@@ -59,6 +66,7 @@ export function AccountScreen() {
         </Receipt>
       )}
       <H>Settings</H>
+      <Choice label="Appearance" options={SCHEMES} value={scheme.choice} onChange={scheme.setChoice} />
       <Button kind="secondary" label="Redo the get-to-know-you questions" onPress={() => nav.push({ name: "profile" })} />
       <Button kind="secondary" label="Open Osalytix on the web" onPress={() => Linking.openURL(SITE)} />
       <Button kind="secondary" label="Sign-in & security" onPress={() => nav.push({ name: "security" })} />

@@ -422,7 +422,7 @@ function Activity({ watched, cancelling, onCancel }: { watched: Watched | null; 
       accessibilityLiveRegion="polite"
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space(3) }}>
-        <ActivityIndicator color={color.field} />
+        <ActivityIndicator color={color.accent} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.2, color: color.saffronInk }}>WORKING ON IT</Text>
           <Text style={s.p}>{job ? jobHeadline(job) : "Sending your question…"}</Text>
@@ -712,7 +712,7 @@ function TurnView({
         footer={verified ? `Checked against ${exact(lineage?.records_analyzed)} source records` : undefined}
       >
         <View style={{ gap: space(2) }}>
-          {note ? <Text style={[s.meta, { color: color.field }]}>✓ {note.toUpperCase()}</Text> : null}
+          {note ? <Text style={[s.meta, { color: color.accent }]}>✓ {note.toUpperCase()}</Text> : null}
           {a?.value !== undefined ? <Figure label={a.label} value={a.value} size={38} /> : null}
           {(a?.narrative?.segments ?? []).map((seg) => (
             <P key={seg.statement_id}>{seg.text}</P>

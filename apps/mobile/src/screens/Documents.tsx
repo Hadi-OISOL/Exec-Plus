@@ -95,7 +95,7 @@ export function DocumentsScreen({ source }: { source: Source }) {
             {p.text}
           </Text>
           {citations[p.chunk_id] !== undefined ? (
-            <View style={{ marginTop: space(3), borderLeftWidth: 3, borderLeftColor: color.field, paddingLeft: space(3) }}>
+            <View style={{ marginTop: space(3), borderLeftWidth: 3, borderLeftColor: color.accent, paddingLeft: space(3) }}>
               <Text style={s.meta}>CHECKED SOURCE PASSAGE</Text>
               <Text style={s.p} selectable>
                 {citations[p.chunk_id]}

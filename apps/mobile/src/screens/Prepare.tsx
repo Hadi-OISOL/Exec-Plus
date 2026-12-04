@@ -335,7 +335,7 @@ export function PrepareScreen({ source }: { source: Source }) {
                 hint={`${revision.profile.row_count} rows · ${when(revision.created_at)}`}
                 right={
                   isActive ? (
-                    <Text style={[s.meta, { color: color.field, fontWeight: "800" }]}>ACTIVE</Text>
+                    <Text style={[s.meta, { color: color.accent, fontWeight: "800" }]}>ACTIVE</Text>
                   ) : (
                     <Button
                       kind="ghost"

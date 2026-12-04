@@ -188,7 +188,7 @@ export function FileAnalytics({
           tile.kpi ? (
             <Card key={tile.id}>
               <Text style={s.muted}>{tile.kpi.label}</Text>
-              <Text style={{ fontFamily: font.serif, fontSize: 34, color: color.field }}>
+              <Text style={{ fontFamily: font.serif, fontSize: 34, color: color.accent }}>
                 {exact(tile.kpi.value)}
                 {tile.kpi.unit ? ` ${tile.kpi.unit}` : ""}
               </Text>
