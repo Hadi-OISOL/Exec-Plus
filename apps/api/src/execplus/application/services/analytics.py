@@ -64,6 +64,7 @@ from execplus.domain.semantics import (
     recommend_breakdown_dimension,
     recommend_metrics,
     recommend_trend_dimension,
+    tied_limit,
 )
 from execplus.domain.suggestions import suggested_questions
 from execplus.domain.understanding import apply_definition, governed_request, preferred_aggregation
@@ -366,6 +367,12 @@ class AnalyticsService:
         model_route: str | None = None,
     ) -> tuple[QueryResult, CalculationLineage]:
         request = governed_request(view, table, request)
+        if request.order is not None and request.limit is not None:
+            ranked = plan_query(
+                scope, dataset_id, view, replace(request, limit=None), row_limit=self.row_limit
+            )
+            groups = await self.executor.execute(ranked, scope, table, view)
+            request = replace(request, limit=tied_limit(groups.rows, request.limit))
         plan = plan_query(scope, dataset_id, view, request, row_limit=self.row_limit)
         lineage = CalculationLineage(
             query_id=plan.query_id,

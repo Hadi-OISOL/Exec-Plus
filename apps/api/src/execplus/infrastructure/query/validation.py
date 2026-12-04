@@ -92,18 +92,23 @@ def _validate_calendar_parts(query: exp.Select) -> None:
         raise UnsafeQueryError("Weekday numbers require a source column")
     for case in query.find_all(exp.Case):
         ifs = case.args.get("ifs") or []
-        condition = ifs[0].this if len(ifs) == 1 else None
+        default = case.args.get("default")
+        expected = (exp.GTE,) if isinstance(default, exp.Placeholder) else (exp.GTE, exp.LT)
         if (
             case.this is not None
-            or not isinstance(condition, exp.GTE)
-            or not isinstance(condition.this, exp.DayOfWeekIso)
-            or not isinstance(condition.expression, exp.Placeholder)
-            or not isinstance(ifs[0].args.get("true"), exp.Placeholder)
-            or not isinstance(case.args.get("default"), exp.Placeholder)
+            or (default is not None and not isinstance(default, exp.Placeholder))
+            or len(ifs) != len(expected)
+            or any(
+                not isinstance(branch.this, kind)
+                or not isinstance(branch.this.this, exp.DayOfWeekIso)
+                or not isinstance(branch.this.expression, exp.Placeholder)
+                or not isinstance(branch.args.get("true"), exp.Placeholder)
+                for branch, kind in zip(ifs, expected, strict=False)
+            )
         ):
             raise UnsafeQueryError("Only a bound weekday/weekend split is supported")
     if any(
-        not isinstance(node.parent, exp.GTE) or not isinstance(node.parent.parent, exp.If)
+        not isinstance(node.parent, exp.GTE | exp.LT) or not isinstance(node.parent.parent, exp.If)
         for node in query.find_all(exp.DayOfWeekIso)
     ) or any(not isinstance(node.parent, exp.Case) for node in query.find_all(exp.If)):
         raise UnsafeQueryError("Only a bound weekday/weekend split is supported")

@@ -251,7 +251,7 @@ def normalize_filter_value(column: SemanticColumn, value: Scalar) -> Scalar:
         if not isinstance(value, bool):
             raise UnsupportedQuestionError(f"{column.name!r} requires a boolean filter value")
         return value
-    return value
+    return value.strip() if isinstance(value, str) else value
 
 
 def build_where(
@@ -337,8 +337,10 @@ def plan_query(
             select[dated[0]] = f"STRFTIME({name}, ?) AS {name}"
             params.insert(0, DAY_OF_WEEK_LABEL)
         elif request.period == "weekend":
-            select[dated[0]] = f"CASE WHEN ISODOW({name}) >= ? THEN ? ELSE ? END AS {name}"
-            params[:0] = [WEEKEND_FROM_ISO_DAY, "weekend", "weekday"]
+            select[dated[0]] = (
+                f"CASE WHEN ISODOW({name}) >= ? THEN ? WHEN ISODOW({name}) < ? THEN ? END AS {name}"
+            )
+            params[:0] = [WEEKEND_FROM_ISO_DAY, "weekend", WEEKEND_FROM_ISO_DAY, "weekday"]
         else:
             select[dated[0]] = f"CAST(DATE_TRUNC(?, {name}) AS DATE) AS {name}"
             params.insert(0, request.period)
@@ -406,6 +408,16 @@ def plan_query(
         sql=sql,
         params=tuple(params),
     )
+
+
+def tied_limit(rows: tuple[tuple[Scalar, ...], ...], limit: int) -> int:
+    """Widens a ranked cut so groups tied with the last kept value are not silently dropped."""
+    if len(rows) <= limit or rows[limit - 1][-1] is None:
+        return limit
+    extended = limit
+    while extended < len(rows) and rows[extended][-1] == rows[limit - 1][-1]:
+        extended += 1
+    return min(extended, 1000)
 
 
 def plan_rows(
