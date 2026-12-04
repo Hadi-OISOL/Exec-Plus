@@ -17,7 +17,7 @@ What it does: Keeps explicit accounting inputs, exact tables and saved evidence 
 .panel .row h4 { grid-column: 1 / -1; margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .panel .steps { display: flex; gap: 8px; flex-wrap: wrap; padding: 0; list-style: none; margin-block: 24px; }
 .panel .steps li { flex: 1 1 130px; padding: 12px; border: 1px solid var(--color-border); border-radius: 10px; font-size: 14px; }
-.panel .steps [aria-current="step"] { color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary); }
+.panel .steps [aria-current="step"] { color: var(--color-on-primary); background: var(--grad-action); border-color: var(--color-primary); }
 .panel .check { display: flex; flex-direction: row; gap: 12px; align-items: flex-start; padding-block: 12px; }
 .panel .check input { width: 20px; min-height: 20px; flex: 0 0 20px; margin-top: 2px; }
 .panel .notice { padding: 18px; background: var(--color-surface-sunken); border: 1px solid var(--color-border); border-radius: 12px; }

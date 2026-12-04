@@ -37,3 +37,4 @@ What it does: Keeps the diagram, exact field inspector and source details readab
 .panel .chips button[aria-pressed="true"] { background: var(--color-primary-subtle); border-color: var(--color-primary); }
 @media (max-width: 650px) { .panel .chips button { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .panel .chips button { transition: none; } }
+.eyebrow { font-family: var(--font-mono); font-size: 11px !important; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }

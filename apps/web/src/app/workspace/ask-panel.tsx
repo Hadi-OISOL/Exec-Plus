@@ -723,7 +723,7 @@ export function AskPanel({
                 Osalytix{" "}
                 {turn.answer?.lineage && (
                   <span className="verifiedBadge">
-                    <Icon name="check" size={12} /> Verified
+                    <Icon name="check" size={12} /> Double-checked
                   </span>
                 )}
               </span>
@@ -997,6 +997,7 @@ export function AskPanel({
       )}
       <div className={`chatComposer ${chatStyles.composer}`}>
         {draftNotice && <p role="status" className="nextQuestionNotice">Your next question is saved below. Send it when the current answer finishes.</p>}
+        <span className="monoLabel composerLabel" aria-hidden="true">Ask a question</span>
         <button
           className="summaryAction"
           type="button"
@@ -1014,6 +1015,7 @@ export function AskPanel({
           <label className="srOnly" htmlFor="chat-question">
             Your question
           </label>
+          <span className="composerSpark" aria-hidden="true"><Icon name="sparkle" size={15} /></span>
           <textarea
             id="chat-question"
             ref={input}

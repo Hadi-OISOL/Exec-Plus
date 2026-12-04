@@ -1,5 +1,5 @@
 /* Use case: Greets a new person with a short, skippable questionnaire before the workspace opens.
-What it does: Asks one question per screen on a white card over the ultramarine field, slides each screen in, lets every question be skipped, saves a draft with the next
+What it does: Asks one question per screen on a card over the Osalytix navy field, slides each screen in, lets every question be skipped, saves a draft with the next
 question after each step so a reopened flow resumes there on any device, saves once more on finish or "Skip for now", and hands the saved profile back to the workspace. */
 
 import { useEffect, useRef, useState } from "react";

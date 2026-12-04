@@ -38,6 +38,7 @@ import type { StaffRole } from "./support-panel";
 import { AnalyticsHome } from "./analytics-home";
 import { WorkspaceLoading } from "./workspace-loading";
 import { ThemeControl } from "../theme-control";
+import { OsalytixMark } from "./osalytix-mark";
 
 // A native submit before hydration reloads the page and drops the typed token.
 const subscribeNever = () => () => undefined;
@@ -1123,7 +1124,7 @@ export default function WorkspacePage() {
     >
       <aside className="workbenchRail">
         <Link className="brand" href="/">
-          <span className="brandMark" aria-hidden="true">O</span>
+          <span className="brandMark" aria-hidden="true"><OsalytixMark /></span>
           <span>Osalytix</span>
         </Link>
         <nav aria-label="Workspace navigation">

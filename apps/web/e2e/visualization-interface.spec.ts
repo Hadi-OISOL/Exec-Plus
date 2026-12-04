@@ -62,7 +62,7 @@ test("chart and table exploration preserve exact values, gaps, source filters an
   await expect(trendEngine.locator("svg")).toBeVisible();
   await showIndividualCalculations(page);
   await expect(discovery.locator('.discoveryValue').filter({ hasText: '9,007,199,254,740,993' }).first()).toBeVisible();
-  expect(await page.locator('.analyticsShell').evaluate(element => getComputedStyle(element).fontFamily.toLowerCase())).toContain('inter');
+  expect(await page.locator('.analyticsShell').evaluate(element => getComputedStyle(element).fontFamily.toLowerCase())).toContain('dm sans');
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(trendEngine).toHaveAttribute("data-reduced-motion", "false");
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -235,8 +235,7 @@ test("bundled chart engines navigate every returned row without changing the cal
     await trend.getByRole("button", { name, exact: true }).click();
     await expect(trend.locator(`[data-chart-template="${template}"] svg`)).toBeVisible();
     if (name === "Bars") {
-      const barFill = await trend.evaluate(element => { const probe = document.createElement("span"); probe.style.color = "var(--chart-1)"; element.appendChild(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; });
-      const previewBar = trend.locator(`svg path[fill="${barFill}"]`).nth(2);
+      const previewBar = trend.locator('[data-chart-template="lieflat-g10"] svg path[fill^="url(#"]').nth(2);
       await previewBar.hover();
       await expect(trend.getByLabel("Exact chart detail for Date trend").locator("strong").last()).not.toHaveText("1");
       await expect(trend.getByLabel("Inspect returned row for Date trend")).toHaveValue("0");

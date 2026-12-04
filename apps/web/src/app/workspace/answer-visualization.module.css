@@ -28,7 +28,7 @@ What it does: Provides a responsive chart canvas, exact tables and keyboard-visi
   color: var(--color-text);
   font-family: var(--font-display);
   font-size: 23px;
-  font-weight: 680;
+  font-weight: 800;
   line-height: 1.25;
   letter-spacing: -.02em;
   overflow-wrap: anywhere;
@@ -138,7 +138,7 @@ What it does: Provides a responsive chart canvas, exact tables and keyboard-visi
   color: var(--chart-ink);
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 680;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .readout > div > span { font-size: 12px; }
@@ -299,3 +299,4 @@ What it does: Provides a responsive chart canvas, exact tables and keyboard-visi
 .visualization button { touch-action: manipulation; }
 .header h3 { text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { .plot { animation: none; } }
+.eyebrow { font-family: var(--font-mono); font-size: 11px !important; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }

@@ -191,3 +191,4 @@ What it does: Reuses the workspace colour tokens so the cards match the surround
   .question { font-size: 19px; }
   .nav { gap: 8px; }
 }
+.eyebrow { font-family: var(--font-mono); font-size: 11px !important; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }

@@ -1,13 +1,13 @@
-/* Use case: Chat surfaces for the Ask panel in the ultramarine direction.
-What it does: Gives the person's message an ultramarine bubble, gives answers a white card with a thin ultramarine trace on the left, and styles the composer, without renaming the global chat classes. */
+/* Use case: Chat surfaces for the Ask panel in the oisol.ai Osalytix agent-window look.
+What it does: Gives the person's message a blue→teal gradient bubble, gives answers a glass card with a glowing sky edge, and styles the composer with the gradient spark, without renaming the global chat classes. */
 
-.userBubble { background: var(--color-primary); color: var(--color-on-primary); border: 0; border-radius: 16px 16px 4px 16px; }
+.userBubble { background: var(--grad-action); color: var(--color-on-primary); border: 0; border-radius: 18px 18px 6px 18px; box-shadow: 0 14px 30px -18px var(--glow); }
 .userBubble :is(p, span, strong, small) { color: inherit; }
-.assistantCard { position: relative; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5); box-shadow: var(--shadow-1); }
-.assistantCard::before { content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--color-primary); }
+.assistantCard { position: relative; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-5) var(--space-6); box-shadow: var(--shadow-2), 0 0 0 1px color-mix(in srgb, var(--a-sky) 6%, transparent); }
+.assistantCard::before { content: ""; position: absolute; left: -1px; top: 18px; bottom: 18px; width: 3px; border-radius: 0 3px 3px 0; background: var(--grad); }
 .composer { background: var(--color-surface); }
-.composer form { border-color: var(--color-border-strong); background: var(--color-surface); border-radius: var(--radius-lg); }
-.composer form:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-subtle); }
-.composer form button[type="submit"] { background: var(--color-primary); color: var(--color-on-primary); border: 0; border-radius: var(--radius-md); }
-.composer form button[type="submit"]:hover { background: var(--color-primary-hover); }
-.userBubble :global(.messageAuthor) { color: #ffffff; font-weight: 600; }
+.composer form { border-color: var(--color-border-strong); background: color-mix(in srgb, var(--a-sky) 4%, var(--color-surface)); border-radius: var(--radius-md); }
+.composer form:focus-within { border-color: color-mix(in srgb, var(--a-sky) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-sky) 18%, transparent), 0 0 30px -12px var(--glow); }
+.composer form button[type="submit"] { background: var(--grad-action); color: var(--color-on-primary); border: 0; border-radius: var(--radius-md); box-shadow: var(--shadow-glow); }
+.composer form button[type="submit"]:hover { background: var(--grad-action); transform: translateY(-1px); }
+.userBubble :global(.messageAuthor) { color: rgb(255 255 255 / 85%); }

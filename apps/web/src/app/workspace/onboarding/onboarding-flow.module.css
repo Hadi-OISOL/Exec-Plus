@@ -1,5 +1,5 @@
 /* Use case: Keeps the first-run questionnaire calm, readable and finger-friendly.
-What it does: Lays a white card on the ultramarine field with one question per screen, an ultramarine progress bar, outlined choice chips that fill when selected, and a short slide between screens that is switched off under reduced motion. Works from 320 pixels wide in light and dark appearance. */
+What it does: Lays a card on the Osalytix navy field with one question per screen, a blue→teal gradient progress bar, outlined choice chips that fill when selected, and a short slide between screens that is switched off under reduced motion. Works from 320 pixels wide in light and dark appearance. */
 
 .screen { position: relative; isolation: isolate; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; overflow: hidden; background: var(--color-field); color: var(--color-text); font-family: var(--font-product); }
 .screen::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(rgb(255 255 255 / 16%) 1px, transparent 1.2px); background-size: 28px 28px; mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%); }
@@ -8,7 +8,7 @@ What it does: Lays a white card on the ultramarine field with one question per s
 .slide { display: block; }
 .progress { display: grid; gap: 10px; margin-bottom: 24px; color: var(--color-text-secondary); font-size: 14px; font-weight: 600; }
 .bar { height: 6px; overflow: hidden; border-radius: 3px; background: var(--color-surface-sunken); }
-.bar > span { display: block; height: 100%; border-radius: 3px; background: var(--color-primary); transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.bar > span { display: block; height: 100%; border-radius: 3px; background: var(--grad-action); transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1); }
 .card h1 { margin: 0 0 12px; color: var(--color-text); font-family: var(--font-display); font-size: clamp(26px, 3.6vw, 36px); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; }
 .card h1:focus { outline: none; }
 .card p { margin: 0 0 16px; color: var(--color-text); font-size: 17px; line-height: 1.55; text-wrap: pretty; }
@@ -18,7 +18,7 @@ What it does: Lays a white card on the ultramarine field with one question per s
 .choice:hover:not(:disabled) { border-color: var(--color-primary); background: var(--color-primary-subtle); }
 .choice:active:not(:disabled) { transform: scale(0.97); }
 .choice:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
-.choice[aria-checked="true"] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
+.choice[aria-checked="true"] { border-color: transparent; background: var(--grad-action); color: var(--color-on-primary); font-weight: 600; }
 .choice svg { width: 16px; height: 16px; flex: none; }
 .text { width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid var(--color-border-strong); border-radius: 10px; background: var(--color-surface); color: var(--color-text); font-family: inherit; font-size: 18px; }
 .text:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-subtle); }
@@ -29,7 +29,7 @@ What it does: Lays a white card on the ultramarine field with one question per s
 .actions button:active:not(:disabled) { transform: scale(0.98); }
 .actions button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 .actions button:disabled { cursor: default; opacity: 0.55; }
-.primary { margin-left: auto; border-color: var(--color-primary) !important; background: var(--color-primary) !important; color: var(--color-on-primary) !important; }
+.primary { margin-left: auto; border-color: transparent !important; background: var(--grad-action) !important; color: var(--color-on-primary) !important; }
 .primary:hover:not(:disabled) { background: var(--color-primary-hover) !important; }
 .quiet { border-color: transparent !important; background: transparent !important; color: var(--color-primary-text) !important; padding-inline: 10px !important; }
 .quiet:hover:not(:disabled) { background: var(--color-primary-subtle) !important; }

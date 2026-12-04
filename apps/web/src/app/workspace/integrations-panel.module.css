@@ -4,7 +4,7 @@ What it does: Separates explicit actions, credentials and current access records
 .panel p { max-width: 76ch; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6; }
 .tabs, .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .panel button, .panel input:not([type="checkbox"]), .panel select { min-height: 44px; }
-.tabs button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+.tabs button[aria-pressed="true"] { background: var(--grad-action); color: var(--color-on-primary); }
 .form { display: grid; gap: 16px; max-width: 680px; padding: 20px; border: 1px solid var(--color-border); border-radius: 16px; }
 .panel .form label { display: grid; gap: 6px; font-size: 14px; min-width: 0; }
 .panel .form fieldset { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--color-border); border-radius: 10px; }

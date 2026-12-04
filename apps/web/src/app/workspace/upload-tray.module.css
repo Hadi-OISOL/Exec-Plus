@@ -61,7 +61,7 @@ What it does: Positions a compact, themed, responsive tray with accessible progr
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--color-primary);
+  background: var(--grad-action);
   transition: width var(--dur-slow) var(--ease-standard);
 }
 .item[data-phase="done"] .track > span { background: var(--color-success); }

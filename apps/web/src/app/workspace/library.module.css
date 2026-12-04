@@ -29,7 +29,7 @@ What it does: Scopes responsive gallery, toolbar and result styling without chan
 .metadata { font-size: .71rem; color: var(--muted); margin: 0 0 16px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
 .actions button, .actions a { font-size: .75rem; padding: 8px 10px; line-height: 1.4; }
-.actions button[aria-pressed="true"] { color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary); }
+.actions button[aria-pressed="true"] { color: var(--color-on-primary); background: var(--grad-action); border-color: var(--color-primary); }
 .actions button[aria-pressed="false"] { color: var(--muted); background: var(--surface, var(--color-surface)); border: 1px solid var(--line); }
 .actions a { border: 1px solid var(--line); border-radius: 5px; }
 .secondaryActions { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
@@ -77,3 +77,4 @@ What it does: Scopes responsive gallery, toolbar and result styling without chan
   .card, .collection .card, .result, .board { padding: 16px; }
   .actions button, .actions a { max-width: 100%; overflow-wrap: anywhere; }
 }
+.eyebrow { font-family: var(--font-mono); font-size: 11px !important; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
