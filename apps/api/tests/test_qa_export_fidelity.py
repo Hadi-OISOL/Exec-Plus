@@ -284,10 +284,11 @@ def test_forecasts_and_decision_runs_repeat_exactly_on_the_same_data(integration
     first, second = (forecast(env, owner, root, name=name) for name in ("One", "Two"))
     assert first.status_code == second.status_code == 201, first.text
     assert first.json()["result"] == second.json()["result"]
-    headers, _, _, _, _, root = prepare(
-        env, b"city,amount,cost\nKarachi,10,0.05\nLahore,100,0.10\nQuetta,0,0.05\n"
-    )
-    for kind in ("anomalies", "allocations"):
+    for kind, data in (
+        ("anomalies", b"city,amount,cost\n" + b"Karachi,10,0.05\n" * 8 + b"Lahore,-100.5,0.10\n"),
+        ("allocations", b"city,amount,cost\nKarachi,10,0.05\nLahore,100,0.10\nQuetta,0,0.05\n"),
+    ):
+        headers, _, _, _, _, root = prepare(env, data)
         runs = [decision(env, headers, root, kind, name=name) for name in ("One", "Two")]
         assert all(run.status_code == 201 for run in runs), runs[0].text
         assert runs[0].json()["run"]["result"] == runs[1].json()["run"]["result"]
