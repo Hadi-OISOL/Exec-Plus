@@ -88,7 +88,7 @@ export function MemoryScreen() {
           {memory.profile.preferred_name ? (
             <Card>
               <Text style={s.muted}>Name Osalytix uses</Text>
-              <Text style={{ fontFamily: font.serif, fontSize: 20, color: color.text }}>{memory.profile.preferred_name}</Text>
+              <Text style={{ ...font.heading, fontSize: 20, color: color.text }}>{memory.profile.preferred_name}</Text>
             </Card>
           ) : null}
           <Button kind="secondary" label="Redo the get-to-know-you questions" onPress={() => nav.push({ name: "profile" })} />

@@ -347,7 +347,7 @@ function PolicyEditor({ root }: { root: string }) {
             const label = member ? member.display_name || "Workspace member" : "Former member";
             return (
               <Card key={grant.user_id}>
-                <Text style={[{ fontFamily: font.serif, fontSize: 18, color: color.text }]}>{label}</Text>
+                <Text style={[{ ...font.heading, fontSize: 18, color: color.text }]}>{label}</Text>
                 <Text style={{ fontFamily: font.mono, fontSize: 11, color: color.textMuted }}>
                   {grant.columns === null ? "ALL FIELDS" : `${grant.columns.length} FIELDS`} ·{" "}
                   {grant.conditions.length ? `${grant.conditions.length} ROW CONDITION${grant.conditions.length === 1 ? "" : "S"}` : "ALL ROWS"}

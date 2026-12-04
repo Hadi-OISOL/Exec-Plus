@@ -63,7 +63,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
     content = (
       <ScrollView contentContainerStyle={{ padding: space(6), gap: space(4), paddingTop: space(12) }}>
         <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.primaryText }}>STEP 1 OF 3</Text>
-        <Text style={{ fontFamily: font.serif, fontSize: 32, lineHeight: 38, color: color.text }} accessibilityRole="header">
+        <Text style={{ ...font.heading, fontSize: 32, lineHeight: 38, color: color.text }} accessibilityRole="header">
           Every answer starts with one file.
         </Text>
         <P muted>Upload a spreadsheet or try a fictional sample. Osalytix reads it, asks a few short questions, then answers in plain words with the exact figures.</P>
@@ -123,7 +123,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
         >
           <View style={{ alignItems: "center", flexShrink: 1 }}>
             <Text style={{ color: color.onFieldMuted, fontFamily: font.mono, fontSize: 9, letterSpacing: 1.4 }}>{source ? "FILE" : "OSALYTIX"}</Text>
-            <Text style={{ color: color.onField, fontFamily: font.serif, fontSize: 17 }} numberOfLines={1}>
+            <Text style={{ color: color.onField, ...font.heading, fontSize: 17 }} numberOfLines={1}>
               {source?.datasetName ?? "No file yet"}
             </Text>
           </View>
@@ -166,7 +166,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
       <Drawer open={drawer} onClose={() => setDrawer(false)}>
         <View style={{ paddingHorizontal: space(5), paddingTop: insets.top + space(4), paddingBottom: space(3) }}>
           <Text style={{ color: color.onField, fontSize: 20, fontWeight: "700" }}>
-            <Text style={{ color: color.signal, fontFamily: font.serif, fontSize: 24 }}>O</Text> Osalytix
+            <Text style={{ color: color.signal, ...font.heading, fontSize: 24 }}>O</Text> Osalytix
           </Text>
           {me ? (
             <Text style={{ color: color.onFieldMuted, marginTop: space(1) }} numberOfLines={1}>
@@ -245,7 +245,7 @@ export function MainScreen({ focus, setFocus }: { focus: Focus; setFocus: (next:
       <Modal visible={picker} transparent animationType="slide" onRequestClose={() => setPicker(false)}>
         <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={() => setPicker(false)} accessibilityLabel="Close" />
         <View style={{ backgroundColor: color.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space(5), paddingBottom: insets.bottom + space(5), maxHeight: "70%" }}>
-          <Text style={{ fontFamily: font.serif, fontSize: 22, color: color.text, marginBottom: space(3) }}>Choose a file</Text>
+          <Text style={{ ...font.heading, fontSize: 22, color: color.text, marginBottom: space(3) }}>Choose a file</Text>
           <ScrollView>
             {(files ?? []).map((f) => (
               <Pressable key={f.upload.id} onPress={() => open({ source: f })} accessibilityRole="button" style={{ paddingVertical: space(3), borderBottomWidth: 1, borderBottomColor: color.border }}>

@@ -47,7 +47,7 @@ export function AccountScreen() {
         <Loading label="Loading account" />
       ) : (
         <Card>
-          <Text style={{ fontFamily: font.serif, fontSize: 19, color: color.text }}>{me.display_name}</Text>
+          <Text style={{ ...font.heading, fontSize: 19, color: color.text }}>{me.display_name}</Text>
           <Text style={{ color: color.textMuted, marginTop: 2 }}>{me.email}</Text>
         </Card>
       )}

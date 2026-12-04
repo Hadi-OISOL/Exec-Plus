@@ -1,6 +1,7 @@
 /* Use case: Entry point of the Osalytix phone app.
 What it does: Restores the secure session and the saved system/light/dark choice, holds the app on the email-confirmation screen when the server requires it, asks new users the profile questions once, shows the single chat-style main screen and the pages opened from its menu, with Android back support. */
 
+import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
 import { ReactElement, useCallback, useEffect, useState } from "react";
@@ -37,7 +38,7 @@ import { MainScreen } from "./src/screens/Main";
 import { ProfileScreen } from "./src/screens/Profile";
 import { VerifyScreen } from "./src/screens/Verify";
 import { AuditScreen, MemoryScreen } from "./src/screens/Workspace";
-import { applyScheme, color, Scheme, scheme, SchemeChoice } from "./src/theme";
+import { applyDisplayFont, applyScheme, color, DISPLAY_FONTS, Scheme, scheme, SchemeChoice } from "./src/theme";
 import { Empty, Loading, restyle, Screen } from "./src/ui";
 
 type Session = { workspaceId: string; profilePending: boolean };
@@ -53,10 +54,17 @@ export default function App() {
       .then((saved) => (saved === "light" || saved === "dark" ? setChoice(saved) : undefined))
       .catch(() => undefined);
   }, []);
+  const [fontsLoaded, fontError] = useFonts(DISPLAY_FONTS);
+  const [fontApplied, setFontApplied] = useState(false);
   const effective: Scheme = choice === "system" ? (system === "dark" ? "dark" : "light") : choice;
   if (scheme !== effective) {
     applyScheme(effective);
     restyle();
+  }
+  if (fontsLoaded && !fontApplied) {
+    applyDisplayFont();
+    restyle();
+    setFontApplied(true);
   }
   const control = {
     choice,
@@ -69,7 +77,7 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <SchemeContext.Provider value={control}>
-        <Root themeKey={effective} />
+        {fontsLoaded || fontError ? <Root themeKey={effective} /> : <View style={{ flex: 1, backgroundColor: color.field }} />}
       </SchemeContext.Provider>
     </SafeAreaProvider>
   );

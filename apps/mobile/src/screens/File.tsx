@@ -150,7 +150,7 @@ export function FileAnalytics({
               {overview.kpis.map((k) => (
                 <Card key={k.id} style={{ width: "47%", padding: space(3) }}>
                   <Text style={s.muted}>{k.label}</Text>
-                  <Text style={{ fontFamily: font.serif, fontSize: 26, color: color.text }}>
+                  <Text style={{ ...font.heading, fontSize: 26, color: color.text }}>
                     {exact(k.value)}
                     {k.unit ? <Text style={{ fontSize: 16 }}> {k.unit}</Text> : null}
                   </Text>
@@ -188,7 +188,7 @@ export function FileAnalytics({
           tile.kpi ? (
             <Card key={tile.id}>
               <Text style={s.muted}>{tile.kpi.label}</Text>
-              <Text style={{ fontFamily: font.serif, fontSize: 34, color: color.primaryText }}>
+              <Text style={{ ...font.heading, fontSize: 34, color: color.primaryText }}>
                 {exact(tile.kpi.value)}
                 {tile.kpi.unit ? ` ${tile.kpi.unit}` : ""}
               </Text>

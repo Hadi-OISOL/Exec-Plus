@@ -247,7 +247,7 @@ export function MeaningScreen({ source }: { source: Source }) {
         <>
           <Card>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <Text style={{ fontFamily: font.serif, fontSize: 20, color: color.text }}>
+              <Text style={{ ...font.heading, fontSize: 20, color: color.text }}>
                 {context.version ? `Version ${context.version}` : "Suggestions"}
               </Text>
               <Stamp label={words(context.state)} tone={context.state === "confirmed" ? "field" : "saffron"} />

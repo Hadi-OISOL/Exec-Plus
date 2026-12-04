@@ -24,7 +24,8 @@
     "plugins": [
       "expo-secure-store",
       "expo-web-browser",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-font"
     ],
     "backgroundColor": "#0f3b2e",
     "scheme": "osalytix"

@@ -120,7 +120,7 @@ export function FilesScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
       >
         <Card style={{ backgroundColor: color.field, borderColor: color.primaryText }}>
-          <Text style={{ color: color.onField, fontFamily: font.serif, fontSize: 20 }}>Bring a file. Ask anything.</Text>
+          <Text style={{ color: color.onField, ...font.heading, fontSize: 20 }}>Bring a file. Ask anything.</Text>
           <Text style={{ color: color.onFieldMuted, marginTop: space(1), marginBottom: space(4), lineHeight: 20 }}>
             CSV, Excel, JSON, Parquet and more, up to 500 MB. Every answer is calculated from your file.
           </Text>
@@ -170,7 +170,7 @@ export function FilesScreen() {
             <Pressable key={f.upload.id} onPress={() => nav.open({ mode: "analytics", tab: "insights", source: f })} accessibilityRole="button">
               {({ pressed }) => (
                 <Card style={{ opacity: pressed ? 0.85 : 1 }}>
-                  <Text style={{ fontFamily: font.serif, fontSize: 18, color: color.text }} numberOfLines={1}>
+                  <Text style={{ ...font.heading, fontSize: 18, color: color.text }} numberOfLines={1}>
                     {f.datasetName}
                   </Text>
                   <Text style={[s.muted, { marginTop: 2 }]} numberOfLines={1}>

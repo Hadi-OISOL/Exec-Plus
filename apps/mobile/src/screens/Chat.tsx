@@ -360,7 +360,7 @@ export function ChatView({
         {!loading && turns.length === 0 && !pending && !stalled && (
           <Appear style={{ gap: space(3), marginTop: space(6) }}>
             <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.primaryText }}>ASK OSALYTIX</Text>
-            <Text style={{ fontFamily: font.serif, fontSize: 28, lineHeight: 34, color: color.text }} accessibilityRole="header">
+            <Text style={{ ...font.heading, fontSize: 28, lineHeight: 34, color: color.text }} accessibilityRole="header">
               What would you like to know?
             </Text>
             <P muted>
@@ -502,7 +502,7 @@ function FindingCard({ finding }: { finding: Finding }) {
   const bars = finding.chart.kind === "bar" && finding.chart.points.length ? finding.chart.points.map((p) => ({ label: p.x, value: p.y })) : null;
   return (
     <View style={{ gap: space(1.5), paddingVertical: space(3), borderTopWidth: 1, borderTopColor: color.border }}>
-      <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.text }}>{finding.title}</Text>
+      <Text style={{ ...font.heading, fontSize: 17, color: color.text }}>{finding.title}</Text>
       <P>{finding.summary}</P>
       <Text style={s.meta}>
         {finding.strength ? `${finding.strength.toUpperCase()} · ` : ""}SCORE {finding.score} · {exact(finding.support)} ROWS
@@ -570,7 +570,7 @@ function DiagramView({ diagram }: { diagram: Diagram }) {
   const fields = diagram.nodes.filter((n) => n.kind === "field");
   return (
     <View style={{ gap: space(2) }}>
-      <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.text }}>{diagram.title}</Text>
+      <Text style={{ ...font.heading, fontSize: 17, color: color.text }}>{diagram.title}</Text>
       <P>{diagram.description}</P>
       {diagram.row_meaning ? <P muted>Each row: {diagram.row_meaning}</P> : null}
       <Table columns={["Field", "Role", "Unit", "Meaning"]} rows={fields.map((n) => [n.label, n.role, n.currency || n.unit || null, n.meaning || null])} />
@@ -747,7 +747,7 @@ function TurnView({
                 .split("\n")
                 .filter(Boolean)
                 .map((line, i) => (
-                  <Text key={i} style={[s.p, line.length < 48 && !/[.?!:]$/.test(line) && { fontFamily: font.serif, fontSize: 17 }]}>
+                  <Text key={i} style={[s.p, line.length < 48 && !/[.?!:]$/.test(line) && { ...font.heading, fontSize: 17 }]}>
                     {line}
                   </Text>
                 ))
@@ -768,7 +768,7 @@ function TurnView({
           ) : null}
           {a?.derived ? (
             <View>
-              <Text style={{ fontFamily: font.serif, fontSize: 16, color: color.text }}>{a.derived.formula}</Text>
+              <Text style={{ ...font.heading, fontSize: 16, color: color.text }}>{a.derived.formula}</Text>
               <Table columns={a.derived.columns} rows={a.derived.rows} />
             </View>
           ) : null}
@@ -782,7 +782,7 @@ function TurnView({
           {(a?.additional_data ?? []).map((extra, i) => (
             <View key={extra.lineage?.query_id ?? i} style={{ gap: space(2), paddingTop: space(3), borderTopWidth: 1, borderTopColor: color.border }}>
               <Text style={s.meta}>CALCULATION {i + 2}</Text>
-              <Text style={{ fontFamily: font.serif, fontSize: 17, color: color.text }}>{extra.label ?? `Calculation ${i + 2}`}</Text>
+              <Text style={{ ...font.heading, fontSize: 17, color: color.text }}>{extra.label ?? `Calculation ${i + 2}`}</Text>
               {extra.value !== undefined ? <Figure value={extra.value} size={30} /> : null}
               <Result data={extra} />
               {extra.lineage ? <Evidence lineage={extra.lineage} title="Calculation evidence" /> : null}

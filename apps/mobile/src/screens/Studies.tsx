@@ -79,7 +79,7 @@ export function Sheet({ title, open, onClose, children }: { title: string; open:
     <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: color.bg }} edges={["top", "bottom"]}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space(4), paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: color.border }}>
-          <Text style={{ flex: 1, fontFamily: font.serif, fontSize: 20, color: color.text }} numberOfLines={1} accessibilityRole="header">
+          <Text style={{ flex: 1, ...font.heading, fontSize: 20, color: color.text }} numberOfLines={1} accessibilityRole="header">
             {title}
           </Text>
           <Button kind="ghost" label="Close" onPress={onClose} />

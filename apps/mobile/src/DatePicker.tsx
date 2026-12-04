@@ -64,13 +64,13 @@ export function DatePicker({
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: color.scrim }} onPress={() => setOpen(false)} accessibilityLabel="Close calendar" />
         <View style={{ backgroundColor: color.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space(5), paddingBottom: insets.bottom + space(5), gap: space(3) }}>
-          <Text style={{ fontFamily: font.serif, fontSize: 20, color: color.text }} accessibilityRole="header">
+          <Text style={{ ...font.heading, fontSize: 20, color: color.text }} accessibilityRole="header">
             {label}
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Step glyph="«" label="Previous year" onPress={() => step(-12)} />
             <Step glyph="‹" label="Previous month" onPress={() => step(-1)} />
-            <Text style={{ flex: 1, textAlign: "center", fontFamily: font.serif, fontSize: 18, color: color.text }} accessibilityLiveRegion="polite">
+            <Text style={{ flex: 1, textAlign: "center", ...font.heading, fontSize: 18, color: color.text }} accessibilityLiveRegion="polite">
               {MONTHS[shown.month - 1]} {shown.year}
             </Text>
             <Step glyph="›" label="Next month" onPress={() => step(1)} />

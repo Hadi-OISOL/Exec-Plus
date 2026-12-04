@@ -215,7 +215,7 @@ export function PrepareScreen({ source }: { source: Source }) {
         <>
           <Card tone="field">
             <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.4, color: color.onFieldMuted }}>YOUR ACTIVE DATA</Text>
-            <Text style={{ fontFamily: font.serif, fontSize: 24, color: color.onField, marginTop: space(1) }}>
+            <Text style={{ ...font.heading, fontSize: 24, color: color.onField, marginTop: space(1) }}>
               {active.profile.row_count} rows · {active.profile.column_count} columns
             </Text>
             <Text style={{ color: color.onFieldMuted, lineHeight: 20, marginTop: space(1) }}>

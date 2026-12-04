@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { api, Source } from "../api";
 import { useNav } from "../nav";
-import { color, font, space } from "../theme";
+import { color, space } from "../theme";
 import { Button, Empty, ErrorText, Field, H, ListItem, Loading, Notice, P, Receipt, Screen, Toggle, s, useLoad, why } from "../ui";
 
 type Document = { id: string; name: string; shared: boolean };
@@ -91,7 +91,7 @@ export function DocumentsScreen({ source }: { source: Source }) {
       {passages && !passages.length ? <P muted>No matching passages you are allowed to see.</P> : null}
       {passages?.map((p) => (
         <Receipt key={p.chunk_id} title={p.name} kicker="Source passage">
-          <Text style={[s.p, { fontFamily: font.serif }]} selectable>
+          <Text style={s.p} selectable>
             {p.text}
           </Text>
           {citations[p.chunk_id] !== undefined ? (
