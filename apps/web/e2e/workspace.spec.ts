@@ -836,7 +836,7 @@ test("invalid session gives an actionable error on a narrow screen", async ({
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
     page.getByRole("alert", { name: "Request error" }),
-  ).toContainText("valid session token");
+  ).toContainText("Please sign in to continue.");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
