@@ -1,11 +1,12 @@
 /* Use case: Organizations, departments and saved company consolidation worksheets on the phone.
-What it does: Lists organizations and opens their department workspaces, lets owners create an organization and group the current workspace as a department, and reopens saved private consolidation worksheets with exact balances and PDF/Excel/CSV downloads; building a new worksheet stays on the website. */
+What it does: Lists organizations and opens their department workspaces, lets owners create an organization and group the current workspace as a department, builds new private consolidation worksheets step by step, and reopens saved ones with exact balances and PDF/Excel/CSV downloads. */
 
 import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
-import { api, downloadAndShare, MIME, SITE } from "../api";
+import { View } from "react-native";
+import { api, downloadAndShare, MIME } from "../api";
 import { useNav } from "../nav";
 import { space } from "../theme";
+import { ConsolidationWizard } from "./Consolidation";
 import { Button, Disclosure, Empty, Field, H, Kicker, Line, ListItem, Loading, Notice, P, Pick, Receipt, Screen, Table, why } from "../ui";
 
 type Organization = { id: string; name: string; owner_id: string; departments: { workspace_id: string; name: string }[] };
@@ -148,6 +149,7 @@ function Consolidations({ organizations }: { organizations: Organization[] }) {
   const [organization, setOrganization] = useState(organizations[0].id);
   const [saved, setSaved] = useState<{ id: string; name: string; current: boolean }[] | null>(null);
   const [open, setOpen] = useState<Worksheet | null>(null);
+  const [building, setBuilding] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const root = `/organizations/${organization}/consolidations`;
@@ -155,6 +157,7 @@ function Consolidations({ organizations }: { organizations: Organization[] }) {
   useEffect(() => {
     setSaved(null);
     setOpen(null);
+    setBuilding(null);
     api<{ id: string; name: string; current: boolean }[]>(root)
       .then(setSaved)
       .catch((cause) => {
@@ -186,8 +189,7 @@ function Consolidations({ organizations }: { organizations: Organization[] }) {
     <>
       <Kicker>Private company worksheet</Kicker>
       <H>Consolidation worksheets</H>
-      <P muted>Building a new worksheet (mapping accounts, rates and adjustments across companies) is done on the website. Saved worksheets open here.</P>
-      <Button kind="secondary" label="Build a worksheet on the website" onPress={() => Linking.openURL(`${SITE}/workspace`)} />
+      <P muted>Choose prepared ledgers, map their accounts, then declare your rates and internal adjustments. Your original files stay unchanged.</P>
       {organizations.length > 1 ? (
         <Pick
           label="Worksheet organization"
@@ -196,6 +198,22 @@ function Consolidations({ organizations }: { organizations: Organization[] }) {
           onChange={(label) => setOrganization(organizations.find((o) => o.name === label)?.id ?? organization)}
         />
       ) : null}
+      {building !== null ? (
+        <View style={{ display: building ? "flex" : "none" }}>
+        <ConsolidationWizard
+          key={organization}
+          organization={organization}
+          onSaved={(record) => {
+            setBuilding(null);
+            setOpen(record as Worksheet);
+            api<{ id: string; name: string; current: boolean }[]>(root)
+              .then(setSaved)
+              .catch(() => setError("Your worksheet was saved, but the saved list did not reload. The result below is safe."));
+          }}
+        />
+        </View>
+      ) : null}
+      <Button kind={building ? "ghost" : "secondary"} label={building ? "Hide the draft worksheet" : building === false ? "Continue the draft worksheet" : "Build a new worksheet"} onPress={() => setBuilding(!building)} />
       <Notice tone="error" text={error} />
       {!saved ? (
         <Loading label="Loading saved worksheets…" />
@@ -225,7 +243,7 @@ function Consolidations({ organizations }: { organizations: Organization[] }) {
               text={
                 w === "reporting_balance_not_zero"
                   ? `The final signed balance is ${result.totals.consolidated} ${result.reporting_currency}. No balancing entry was added.`
-                  : "Some declared internal company balances remain. Review the detail on the website."
+                  : "Some declared internal company balances remain. Review each company's contribution below."
               }
             />
           ))}
