@@ -1,48 +1,46 @@
-/* Use case: The header, brand mark and footer shared by every public page.
-What it does: Renders the Osalytix mark, the site navigation with log-in and sign-up actions (light text on the hero field or dark text on paper-white pages), a skip link, and the footer with product, account and legal links. */
+/* Use case: The brand, shell and footer shared by every public page, in the oisol.ai Osalytix look.
+What it does: Wraps a page in the .osx brand root with the icon sprite and effects, renders the Osalytix mark and "Osalytix | by OISOL" brand, and the footer that names Osalytix as an OISOL product with links to oisol.ai, the account pages and the legal pages. */
 
+import Image from "next/image";
 import Link from "next/link";
-import styles from "./chrome.module.css";
+import type { ReactNode } from "react";
+import "./brand.css";
+import { OsalytixMark, Sprite } from "./icons";
+import { SiteEffects } from "./site-effects";
 
 export function BrandMark({ className = "" }: { className?: string }) {
-  return <svg className={`${styles.mark} ${className}`} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-    <rect width="32" height="32" rx="9" className={styles.markTile} />
-    <circle cx="16" cy="16" r="8" className={styles.markRing} />
-    <circle cx="22.4" cy="11.2" r="3" className={styles.markSignal} />
-  </svg>;
+  return <OsalytixMark size={32} className={className} />;
 }
 
-export function Brand({ onField = false }: { onField?: boolean }) {
-  return <Link className={`${styles.brand} ${onField ? styles.onField : ""}`} href="/" aria-label="Osalytix home"><BrandMark /><span className={styles.brandWord}>Osalytix</span></Link>;
-}
-
-export function SiteHeader({ onField = false }: { onField?: boolean }) {
+export function Brand() {
   return <>
-    <a className={styles.skip} href="#main">Skip to content</a>
-    <header className={`${styles.header} ${onField ? styles.onField : ""}`}>
-      <Brand onField={onField} />
-      <nav aria-label="Site" className={styles.links}>
-        <Link href="/#features">Features</Link><Link href="/#how">How it works</Link><Link href="/#pricing">Plans</Link><Link href="/#questions">Questions</Link>
-      </nav>
-      <div className={styles.actions}>
-        <Link href="/login" className={styles.login}>Log in</Link>
-        <Link href="/signup" className={styles.signup}>Create account</Link>
-      </div>
-    </header>
+    <Link href="/" className="brand" aria-label="Osalytix home"><OsalytixMark /><span className="word">Osalyt<span className="ti">i</span>x</span></Link>
+    <a className="by-oisol" href="https://oisol.ai/" title="Go to the OISOL website">by OISOL</a>
   </>;
 }
 
+export function SiteShell({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`osx ${className}`}>
+    <Sprite />
+    <SiteEffects />
+    {children}
+  </div>;
+}
+
 export function SiteFooter() {
-  return <footer className={styles.footer}>
-    <div className={styles.footerInner}>
-      <div className={styles.footerBrand}>
-        <Brand />
-        <p>An AI data analyst. Every number is calculated from your data.</p>
-      </div>
-      <nav aria-label="Product"><h2>Product</h2><Link href="/#features">Features</Link><Link href="/#how">How it works</Link><Link href="/#pricing">Plans</Link><Link href="/#questions">Questions</Link></nav>
-      <nav aria-label="Account"><h2>Account</h2><Link href="/login">Log in</Link><Link href="/signup">Create account</Link><Link href="/reset">Reset password</Link></nav>
-      <nav aria-label="Legal"><h2>Legal</h2><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/security">Security</Link></nav>
+  return <footer className="site-footer">
+    <div className="wrap foot">
+      <a href="https://oisol.ai/" className="foot-brand" aria-label="OISOL home"><Image src="/brand/oisol-symbol.svg" alt="" width={26} height={27} unoptimized /><span>OISOL</span></a>
+      <p className="foot-tag">Osalytix is an OISOL product: AI-powered analytics for business data.</p>
+      <ul>
+        <li><a className="foot-home" href="https://oisol.ai/">← Back to OISOL</a></li>
+        <li><Link href="/login">Log in</Link></li>
+        <li><Link href="/signup">Sign up</Link></li>
+        <li><Link href="/privacy">Privacy</Link></li>
+        <li><Link href="/terms">Terms</Link></li>
+        <li><Link href="/security">Security</Link></li>
+      </ul>
+      <p>© {new Date().getFullYear()} Open Integrated Solutions Inc.</p>
     </div>
-    <p className={styles.copy}>© {new Date().getFullYear()} Osalytix. Prices shown are placeholders during private preview.</p>
   </footer>;
 }
