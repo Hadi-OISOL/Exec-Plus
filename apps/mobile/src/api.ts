@@ -11,9 +11,15 @@ const TOKEN_KEY = "osalytix.session";
 let token: string | null = null;
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
   }
+}
+
+let unverified: (() => void) | null = null;
+
+export function onEmailUnverified(listener: (() => void) | null) {
+  unverified = listener;
 }
 
 export async function loadToken() {
@@ -59,7 +65,11 @@ export async function api<T = any>(
   });
   const text = await response.text();
   const parsed = text ? safeJson(text) : null;
-  if (!response.ok) throw new ApiError(messageOf(parsed, response.status), response.status);
+  if (!response.ok) {
+    const code = (parsed as { error?: { code?: unknown } } | null)?.error?.code;
+    if (response.status === 403 && code === "email_not_verified") unverified?.();
+    throw new ApiError(messageOf(parsed, response.status), response.status, typeof code === "string" ? code : undefined);
+  }
   return parsed as T;
 }
 

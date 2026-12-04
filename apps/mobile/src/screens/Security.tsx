@@ -1,14 +1,23 @@
 /* Use case: Account security on the phone: the person's own sign-in settings.
-What it does: Shows the shareable account ID and sign-in kind, changes the password (storing the fresh session securely), lists recent account activity and disables the account after password proof and an explicit two-step confirmation. */
+What it does: Shows the shareable account ID and sign-in kind, whether the email address is confirmed (with a new-link button and a dismissible reminder when the server asks for confirmation), changes the password (storing the fresh session securely), lists recent account activity and disables the account after password proof and an explicit two-step confirmation. */
 
 import { useEffect, useState } from "react";
 import { Share, Text } from "react-native";
 import { api, saveToken } from "../api";
+import { verificationOf } from "../account-values";
+import { resendLink } from "./Verify";
 import { useNav } from "../nav";
 import { color, font } from "../theme";
 import { Button, Disclosure, Field, ListItem, Loading, Notice, P, Receipt, Screen, Toggle, when, why } from "../ui";
 
-type Account = { user_id: string; kind: "local_password" | "external_google" | "operator"; email_verified: boolean; password_changed_at: string | null };
+type Account = {
+  user_id: string;
+  kind: "local_password" | "external_google" | "operator";
+  email_verified: boolean;
+  email_verified_at?: string | null;
+  email_verification?: string;
+  password_changed_at: string | null;
+};
 type AccountEvent = { id: string; action: string; created_at: string };
 
 export function SecurityScreen() {
@@ -24,6 +33,7 @@ export function SecurityScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     Promise.all([api<Account>("/auth/account"), api<{ events: AccountEvent[] }>("/auth/account/events")])
@@ -52,6 +62,15 @@ export function SecurityScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function resend() {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    const result = await resendLink();
+    (result.ok ? setMessage : setError)(result.text);
+    setBusy(false);
   }
 
   async function disable() {
@@ -85,6 +104,24 @@ export function SecurityScreen() {
             <P muted>Share this ID with your workspace manager when they check an invitation. An email address alone does not prove account ownership.</P>
             <Button kind="ghost" label="Share my account ID" onPress={() => Share.share({ message: account.user_id }).catch(() => undefined)} />
           </Receipt>
+          {account.kind === "local_password" && verificationOf(account) === "notice" && !account.email_verified && !dismissed ? (
+            <>
+              <Notice text="Please confirm your email address. Open the link we emailed you, or send a new one below." />
+              <Button kind="ghost" label="Dismiss reminder" onPress={() => setDismissed(true)} />
+            </>
+          ) : null}
+          {account.kind === "local_password" && verificationOf(account) !== "off" ? (
+            <Receipt title="Email address" stamp={account.email_verified ? "Confirmed" : "Not confirmed"}>
+              {account.email_verified ? (
+                <P muted>{account.email_verified_at ? `Confirmed ${when(account.email_verified_at)}.` : "Confirmed."}</P>
+              ) : (
+                <>
+                  <P muted>Your email address is not confirmed yet. Open the link we emailed you, or ask for a new one.</P>
+                  <Button kind="secondary" label="Send a new confirmation link" onPress={resend} disabled={busy} />
+                </>
+              )}
+            </Receipt>
+          ) : null}
           {account.kind === "operator" ? <P muted>Your access is managed by the local operator. Password controls apply to local password accounts.</P> : null}
           {account.kind === "external_google" ? (
             <P muted>You sign in with Google. Manage your password in your Google account; Osalytix does not store a local password for this account.</P>

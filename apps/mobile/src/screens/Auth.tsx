@@ -1,18 +1,25 @@
 /* Use case: Lets a person sign in to or create an Osalytix account from the phone.
-What it does: Calls the live register and login endpoints, stores the session securely and opens the web reset page for forgotten passwords. */
+What it does: Calls the live register and login endpoints, stores the session securely and opens the in-app password reset (or the web reset page on servers without in-app recovery). */
 
 import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Svg, { Path } from "react-native-svg";
 import { KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
-import { api, API, saveToken, SITE } from "../api";
+import { api, API, saveToken } from "../api";
 import { color, space } from "../theme";
-import { Button, Chip, ErrorText, Field, P, Receipt, Screen, s } from "../ui";
+import { Button, Chip, ErrorText, Field, Notice, P, Receipt, Screen, s } from "../ui";
+import { ResetScreen } from "./Reset";
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
+  const [notice, setNotice] = useState("");
+  const backToLogin = useCallback(() => setMode("login"), []);
+  const resetDone = useCallback((text: string) => {
+    setNotice(text);
+    setMode("login");
+  }, []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -80,6 +87,8 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
     }
   }
 
+  if (mode === "reset") return <ResetScreen initialEmail={email.trim()} onBack={backToLogin} onDone={resetDone} />;
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Screen kicker="Every number comes with a receipt" title={mode === "login" ? "Welcome back." : "Make your account."}>
@@ -109,6 +118,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           onSubmitEditing={submit}
         />
+        <Notice tone="success" text={notice} />
         <ErrorText text={error} />
         <Button label={mode === "login" ? "Sign in" : "Create account"} onPress={submit} busy={busy} />
         <Text style={{ textAlign: "center", color: color.textMuted }}>or</Text>
@@ -122,7 +132,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
           <Text style={[s.buttonText, { color: color.text }]}>Continue with Google</Text>
         </Pressable>
         {mode === "login" && (
-          <Pressable onPress={() => WebBrowser.openBrowserAsync(`${SITE}/reset`)} accessibilityRole="link">
+          <Pressable onPress={() => { setError(""); setNotice(""); setMode("reset"); }} accessibilityRole="link">
             <Text style={{ color: color.primaryText, fontWeight: "600", textAlign: "center" }}>Forgot your password?</Text>
           </Pressable>
         )}

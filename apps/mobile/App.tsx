@@ -1,12 +1,12 @@
 /* Use case: Entry point of the Osalytix phone app.
-What it does: Restores the secure session and the saved system/light/dark choice, asks new users the profile questions once, shows the single chat-style main screen and the pages opened from its menu, with Android back support. */
+What it does: Restores the secure session and the saved system/light/dark choice, holds the app on the email-confirmation screen when the server requires it, asks new users the profile questions once, shows the single chat-style main screen and the pages opened from its menu, with Android back support. */
 
 import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
 import { ReactElement, useCallback, useEffect, useState } from "react";
 import { BackHandler, Text, useColorScheme, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { api, ApiError, loadToken, saveToken } from "./src/api";
+import { api, ApiError, loadToken, onEmailUnverified, saveToken } from "./src/api";
 import type { Source } from "./src/api";
 import { Focus, NavContext, Route, SchemeContext } from "./src/nav";
 import { AccountScreen } from "./src/screens/Account";
@@ -35,6 +35,7 @@ import { RecommendationsScreen, ScenariosScreen, SupportScreen, TeamScreen } fro
 import { FilesScreen } from "./src/screens/Files";
 import { MainScreen } from "./src/screens/Main";
 import { ProfileScreen } from "./src/screens/Profile";
+import { VerifyScreen } from "./src/screens/Verify";
 import { AuditScreen, MemoryScreen } from "./src/screens/Workspace";
 import { applyScheme, color, Scheme, scheme, SchemeChoice } from "./src/theme";
 import { Empty, Loading, restyle, Screen } from "./src/ui";
@@ -79,6 +80,12 @@ function Root({ themeKey }: { themeKey: Scheme }) {
   const [stack, setStack] = useState<Route[]>([{ name: "main" }]);
   const [focus, setFocus] = useState<Focus>(START);
   const [bootError, setBootError] = useState("");
+  const [unverified, setUnverified] = useState(false);
+
+  useEffect(() => {
+    onEmailUnverified(() => setUnverified(true));
+    return () => onEmailUnverified(null);
+  }, []);
 
   const start = useCallback(async () => {
     setBootError("");
@@ -87,10 +94,12 @@ function Root({ themeKey }: { themeKey: Scheme }) {
       const workspaces = await api<{ id: string }[]>("/workspaces");
       const profile = await api<{ status: string }>("/me/profile").catch(() => ({ status: "completed" }));
       if (!workspaces.length) throw new Error("This account has no workspace yet. Create one on the website.");
+      setUnverified(false);
       setSession({ workspaceId: workspaces[0].id, profilePending: profile.status === "pending" });
       setStack([{ name: "main" }]);
       setFocus(START);
     } catch (cause) {
+      if (cause instanceof ApiError && cause.code === "email_not_verified") return;
       if (cause instanceof ApiError && cause.status === 401) {
         await saveToken(null);
         return setSession(null);
@@ -116,6 +125,15 @@ function Root({ themeKey }: { themeKey: Scheme }) {
     });
     return () => sub.remove();
   }, [stack.length, back]);
+
+  const signOut = async () => {
+    await api("/auth/logout", { method: "POST" }).catch(() => undefined);
+    await saveToken(null);
+    setUnverified(false);
+    setSession(null);
+  };
+
+  if (unverified) return <VerifyScreen key={themeKey} onCheck={start} onSignOut={signOut} />;
 
   if (session === undefined)
     return (
@@ -150,11 +168,7 @@ function Root({ themeKey }: { themeKey: Scheme }) {
       setStack([{ name: "main" }]);
       setFocus({ ...START, chatKey: focus.chatKey + 1 });
     },
-    signOut: async () => {
-      await api("/auth/logout", { method: "POST" }).catch(() => undefined);
-      await saveToken(null);
-      setSession(null);
-    },
+    signOut,
   };
   const route = stack[stack.length - 1];
 
