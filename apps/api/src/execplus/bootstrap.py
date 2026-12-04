@@ -304,10 +304,12 @@ def build_runtime(settings: Settings) -> "Runtime":
             threads=settings.columnar_ingest_threads,
             spill_limit_mb=settings.columnar_spill_mb,
             max_rows=settings.columnar_max_rows,
+            exotic_readers_enabled=settings.exotic_readers_enabled,
         )
         if settings.columnar_ingest_enabled
         else None,
         workdir=settings.columnar_work_directory or None,
+        exotic_readers_enabled=settings.exotic_readers_enabled,
     )
     refresh = RefreshService(SQLUnitOfWork(engine), uploads, analytics)
     threads = ThreadService(

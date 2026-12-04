@@ -18,6 +18,7 @@ from execplus.domain.columnar import ColumnarConversion, ColumnStats, profile_fr
 from execplus.domain.ingestion import IngestionError
 from execplus.domain.profiling import MISSING_PLACEHOLDERS, SPELLED_DATE, parse_date
 from execplus.domain.semantics import quote_identifier
+from execplus.domain.upload_sessions import require_reader_enabled
 from execplus.infrastructure.columnar.source_rows import open_table, stored_format
 from execplus.infrastructure.file_parser import MAX_COLUMNS, validate_cell, validate_header
 from execplus.infrastructure.query.duckdb_executor import conversion_message
@@ -126,7 +127,9 @@ class DuckDBColumnarConverter:
         threads: int = 4,
         spill_limit_mb: int = 20_480,
         max_rows: int = 50_000_000,
+        exotic_readers_enabled: bool = True,
     ) -> None:
+        self.exotic_readers_enabled = exotic_readers_enabled
         self.extension_directory = extension_directory
         self.formula_cells = formula_cells
         self.memory_limit_mb = memory_limit_mb
@@ -156,7 +159,8 @@ class DuckDBColumnarConverter:
             threads=self.threads,
             max_temp_bytes=self.spill_limit_mb * 1024 * 1024,
             table=table,
-        ) as (connection, relation, _, index):
+        ) as (connection, relation, opened, index):
+            require_reader_enabled(opened.format, self.exotic_readers_enabled)
             format = stored_format(filename, index)
             headers = tuple(str(column) for column in relation.columns)
             validate_header(list(headers))

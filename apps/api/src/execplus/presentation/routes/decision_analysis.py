@@ -10,10 +10,11 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from execplus.application.services.decision_analysis import DecisionAnalysisService
+from execplus.presentation.dependencies import feature
 from execplus.presentation.routes.analytics import FilterInput
 from execplus.presentation.routes.workspaces import Actor
 
-router = APIRouter(tags=["decision analysis"])
+router = APIRouter(tags=["decision analysis"], dependencies=[Depends(feature("decision_analysis"))])
 ROOT = "/workspaces/{workspace_id}/datasets/{dataset_id}"
 SOURCE = ROOT + "/uploads/{upload_id}/decision-analysis"
 RUNS = ROOT + "/decision-analysis"

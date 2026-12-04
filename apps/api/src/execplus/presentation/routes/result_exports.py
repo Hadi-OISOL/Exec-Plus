@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from execplus.application.services.result_exports import ResultExportService
 from execplus.domain.exports import ExportDownload
+from execplus.presentation.dependencies import feature
 from execplus.presentation.routes.workspaces import Actor
 
 router = APIRouter(tags=["result-exports"])
@@ -53,7 +54,10 @@ async def answer(
     return attachment(await exports.thread(actor, workspace_id, thread_id, turn_id, format, chart))
 
 
-@router.get(ROOT + "/datasets/{dataset_id}/forecasts/{record_id}/export.{format}")
+@router.get(
+    ROOT + "/datasets/{dataset_id}/forecasts/{record_id}/export.{format}",
+    dependencies=[Depends(feature("forecasting"))],
+)
 async def forecast(
     workspace_id: UUID,
     dataset_id: UUID,
@@ -69,7 +73,8 @@ async def forecast(
 
 
 @router.get(
-    ROOT + "/datasets/{dataset_id}/forecasts/{forecast_id}/comparisons/{record_id}/export.{format}"
+    ROOT + "/datasets/{dataset_id}/forecasts/{forecast_id}/comparisons/{record_id}/export.{format}",
+    dependencies=[Depends(feature("forecasting"))],
 )
 async def forecast_comparison(
     workspace_id: UUID,
@@ -95,7 +100,10 @@ async def forecast_comparison(
     )
 
 
-@router.get(ROOT + "/datasets/{dataset_id}/analyses/{record_id}/export.{format}")
+@router.get(
+    ROOT + "/datasets/{dataset_id}/analyses/{record_id}/export.{format}",
+    dependencies=[Depends(feature("decision_analysis"))],
+)
 async def analysis(
     workspace_id: UUID,
     dataset_id: UUID,

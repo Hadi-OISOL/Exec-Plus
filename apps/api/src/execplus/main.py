@@ -109,6 +109,10 @@ def create_app(settings: Settings | None = None, runtime: Runtime | None = None)
     )
     configured = settings or Settings()
     configure_observation_logging()
+    application.state.features = {
+        "forecasting": configured.forecasting_enabled,
+        "decision_analysis": configured.decision_analysis_enabled,
+    }
     application.state.web_origin = configured.web_origin
     application.state.trusted_proxies = frozenset(configured.trusted_proxies)
     application.state.mobile_returns = frozenset(configured.mobile_return_urls)

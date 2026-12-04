@@ -86,6 +86,9 @@ class Settings(BaseSettings):
     query_concurrent_limit: int = Field(default=8, ge=1, le=64)
     query_workspace_concurrent_limit: int = Field(default=4, ge=1, le=64)
     query_queue_seconds: float = Field(default=15.0, ge=0, le=300, allow_inf_nan=False)
+    exotic_readers_enabled: bool = True
+    forecasting_enabled: bool = True
+    decision_analysis_enabled: bool = True
     columnar_ingest_enabled: bool = False
     columnar_work_directory: str = ""
     columnar_cache_directory: str = ""

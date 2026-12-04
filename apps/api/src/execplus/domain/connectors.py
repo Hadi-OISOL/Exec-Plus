@@ -9,11 +9,10 @@ import re
 import tempfile
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from io import BytesIO, StringIO
 from typing import Any, BinaryIO
-from uuid import UUID
 
 from execplus.domain.google_oauth import MAX_CELLS, MAX_COLUMNS, MAX_ROWS
 from execplus.domain.ingestion import IngestionError
@@ -113,11 +112,11 @@ def scalar(value: Any) -> str:
         return str(value)
     if isinstance(value, Decimal):
         return format(value, "f")
-    if isinstance(value, datetime | date):
+    if isinstance(value, datetime | date | time):
         return value.isoformat()
-    if isinstance(value, UUID):
-        return str(value)
-    return json.dumps(value, default=str, ensure_ascii=False)
+    if isinstance(value, dict | list | tuple):
+        return json.dumps(value, default=str, ensure_ascii=False)
+    return str(value)
 
 
 def structured_lists(record: dict[str, Any], prefix: str = "", depth: int = 0) -> set[str]:
