@@ -1,10 +1,13 @@
 /* Use case: Refresh & alerts for one data file on the phone, matching the website's refresh panel.
-What it does: Sets up the staged refresh source, stages a new file, reviews/activates/rejects candidates, creates monitors, lists proactive observations with their evidence and manages the user's private KPI alerts and alert inbox. */
+What it does: Sets up the staged refresh source, stages a new file in resumable chunks with progress and cancel, reviews/activates/rejects candidates, creates monitors, lists proactive observations with their evidence and manages the user's private KPI alerts and alert inbox. */
 
 import * as DocumentPicker from "expo-document-picker";
-import { useEffect, useState } from "react";
+import { File } from "expo-file-system";
+import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { api, newRequestId, rootOf, Source } from "../api";
+import { formatBytes as size } from "../upload-values";
+import { stageRefreshFile } from "../uploads";
 import { useNav } from "../nav";
 import { color, font, space } from "../theme";
 import {
@@ -125,6 +128,8 @@ export function RefreshScreen({ source }: { source: Source }) {
   const [operator, setOperator] = useState<(typeof OPERATORS)[number][0]>("gt");
   const [threshold, setThreshold] = useState("");
   const [cooldown, setCooldown] = useState("60");
+  const [sending, setSending] = useState("");
+  const stopper = useRef<AbortController | null>(null);
 
   async function reload() {
     const [o, m, f] = await Promise.all([
@@ -215,10 +220,22 @@ export function RefreshScreen({ source }: { source: Source }) {
       const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
       if (picked.canceled || !picked.assets?.length) return;
       const asset = picked.assets[0];
-      const form = new FormData();
-      form.append("options", JSON.stringify(options));
-      form.append("file", { uri: asset.uri, name: asset.name, type: asset.mimeType ?? "application/octet-stream" } as unknown as Blob);
-      const c = await api<Candidate>(`${dataPath}/refresh/candidates`, { method: "POST", form });
+      const file = {
+        workspaceId: source.workspaceId,
+        uri: asset.uri,
+        name: asset.name,
+        size: asset.size ?? new File(asset.uri).size ?? 0,
+        contentType: asset.mimeType ?? "application/octet-stream",
+      };
+      const controller = new AbortController();
+      stopper.current = controller;
+      let c: Candidate;
+      try {
+        c = await stageRefreshFile<Candidate>(file, dataPath, source.datasetId, options, (received, total, phase) => setSending(phase === "processing" ? "Validating the staged file…" : `Uploading ${size(received)} of ${size(total)}`), controller.signal);
+      } finally {
+        stopper.current = null;
+        setSending("");
+      }
       await reload();
       setMessage(
         `File ${human(c.status)}. ${c.status === "failed" ? "The active data has not changed." : "Activate when ready, or let the schedule process a validated candidate."}`,
@@ -366,6 +383,12 @@ export function RefreshScreen({ source }: { source: Source }) {
             </>
           ) : null}
           <Button label="Choose a CSV or XLSX file and validate" onPress={stage} busy={busy} disabled={overview.definition_state !== "confirmed"} />
+          {sending ? (
+            <>
+              <P muted>{sending}</P>
+              <Button kind="ghost" label="Cancel upload" onPress={() => stopper.current?.abort()} />
+            </>
+          ) : null}
         </Disclosure>
       ) : null}
 
