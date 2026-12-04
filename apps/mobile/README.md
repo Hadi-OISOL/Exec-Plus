@@ -39,5 +39,9 @@ website feature, its API endpoints and its phone status (including what stays on
 
 ```bash
 npx tsc --noEmit
+npm run selfcheck        # node assert checks for pure helpers (dates, uploads, chat jobs, admin, palette contrast)
 npx expo export --platform ios --output-dir /tmp/mobile-export
 ```
+
+Colours live only in `src/palette-values.ts` (light and dark) and are read through `color` from
+`src/theme.ts`; kit styles live in `src/ui.tsx`. A restyle changes those two files.
