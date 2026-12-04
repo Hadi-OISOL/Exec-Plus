@@ -1,5 +1,5 @@
 /* Use case: The phone app's dashboard builder for one data file (the website's Charts & dashboard controls).
-What it does: Loads the verified dashboard with a chosen template and filter, drills a category into its source rows, saves the configuration or a figure, downloads the dashboard and rebuilds the automatic dashboard. */
+What it does: Loads the verified dashboard with a chosen template and filter, drills a category into its source rows, saves the configuration or a figure, downloads the dashboard, and rebuilds, edits the tiles of and shares the automatic dashboard. */
 
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
@@ -8,7 +8,7 @@ import { Text, View } from "react-native";
 import { API, MIME, SITE, api, loadToken, rootOf, Source } from "../api";
 import { useNav } from "../nav";
 import { space } from "../theme";
-import { Bars, Button, Chip, Disclosure, Empty, Field, Figure, H, Kicker, Loading, Notice, P, Pick, Receipt, Screen, Table, Trend, exact, s, why } from "../ui";
+import { Bars, Button, Chip, Disclosure, Empty, Field, Figure, H, Kicker, Line, ListItem, Loading, Notice, P, Pick, Receipt, Screen, Table, Trend, exact, s, when, why } from "../ui";
 import { SaveControl } from "./Saved";
 
 type Filter = { column: string; operator: string; value: string | boolean };
@@ -143,7 +143,6 @@ export function BuilderScreen({ source }: { source: Source }) {
   const [filterValue, setFilterValue] = useState("");
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [busy, setBusy] = useState(false);
-  const [rebuilding, setRebuilding] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
 
@@ -176,20 +175,6 @@ export function BuilderScreen({ source }: { source: Source }) {
       setError(why(cause, "Could not load the dashboard."));
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function rebuild() {
-    setRebuilding(true);
-    setError("");
-    setNote("");
-    try {
-      const made = await api<{ number: number; tiles?: unknown[] }>(`${root}/auto-dashboard/rebuild`, { method: "POST" });
-      setNote(`Automatic dashboard rebuilt as version ${made.number}. Open Analytics › Dashboard to see it.`);
-    } catch (cause) {
-      setError(why(cause, "Could not rebuild the automatic dashboard."));
-    } finally {
-      setRebuilding(false);
     }
   }
 
@@ -252,8 +237,135 @@ export function BuilderScreen({ source }: { source: Source }) {
         </>
       ) : null}
       <H>Automatic dashboard</H>
-      <P muted>Osalytix picks tiles for this file on its own. Rebuild it after you confirm meanings or change your goal.</P>
-      <Button kind="secondary" label={rebuilding ? "Rebuilding…" : "Rebuild automatic dashboard"} onPress={rebuild} busy={rebuilding} />
+      <AutoDashboardEditor root={root} workspacePath={workspacePath} />
     </Screen>
   );
 }
+
+type AutoTile = { id: string; title: string; reason: string; kpi?: { label: string; value: string; unit?: string | null } | null };
+type AutoDashboard = {
+  id: string;
+  number: number;
+  shared: boolean;
+  owned: boolean;
+  created_at: string;
+  dataset_name: string;
+  needs_confirmation: boolean;
+  tiles: AutoTile[];
+  candidates: { id: string; title: string }[];
+};
+type AutoResponse = { dashboard: AutoDashboard; shared: { id: string; number: number; created_at: string }[] };
+
+function AutoDashboardEditor({ root, workspacePath }: { root: string; workspacePath: string }) {
+  const [data, setData] = useState<AutoResponse | null>(null);
+  const [editing, setEditing] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+
+  const load = () =>
+    api<AutoResponse>(`${root}/auto-dashboard`)
+      .then(setData)
+      .catch((cause) => setError(why(cause, "Could not load the automatic dashboard.")));
+  useEffect(() => {
+    load();
+  }, [root]);
+
+  async function run(label: string, work: () => Promise<AutoDashboard>, done: string) {
+    setBusy(label);
+    setError("");
+    setNote("");
+    try {
+      const next = await work();
+      setData((current) => (current ? { ...current, dashboard: next } : { dashboard: next, shared: [] }));
+      setEditing(null);
+      setNote(done);
+    } catch (cause) {
+      setError(why(cause, "That did not work. The dashboard may have changed; it was reloaded."));
+      load();
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const dashboard = data?.dashboard;
+  const patch = (body: Record<string, unknown>, done: string) =>
+    run("save", () => api<AutoDashboard>(`${workspacePath}/auto-dashboards/${dashboard!.id}`, { method: "PATCH", body: { expected_number: dashboard!.number, ...body } }), done);
+
+  if (!dashboard) return error ? <Notice text={error} tone="error" /> : <Loading label="Loading the automatic dashboard…" />;
+  return (
+    <>
+      <Receipt
+        kicker={`Version ${dashboard.number}${dashboard.owned ? "" : " · shared with you"}`}
+        title={`Built for ${dashboard.dataset_name}`}
+        stamp={dashboard.shared ? "Shared" : "Private"}
+        stampTone={dashboard.shared ? "field" : "muted"}
+      >
+        {dashboard.tiles.map((tile, i) => (
+          <Line key={tile.id} label={`${i + 1}. ${tile.title}`} value={tile.kpi ? `${tile.kpi.value}${tile.kpi.unit ? ` ${tile.kpi.unit}` : ""}` : "chart"} />
+        ))}
+        {!dashboard.tiles.length ? <P muted>No tiles could be built for this file yet. Confirm its meaning or ask a question.</P> : null}
+        {dashboard.needs_confirmation ? <P muted>Totals, averages, trends and rankings appear once measure meanings and units are confirmed.</P> : null}
+      </Receipt>
+      <Notice text={error} tone="error" />
+      <Notice text={note} tone="success" />
+      {dashboard.owned ? (
+        <>
+          <Button
+            kind="secondary"
+            label={editing ? "Cancel editing" : "Edit tiles"}
+            disabled={!!busy}
+            onPress={() => setEditing(editing ? null : dashboard.tiles.map((t) => t.id))}
+          />
+          {editing ? (
+            <View style={{ gap: space(2) }}>
+              <Kicker>Choose up to nine tiles, in the order you tap them</Kicker>
+              <View style={s.row}>
+                {dashboard.candidates.map((item) => {
+                  const on = editing.includes(item.id);
+                  return (
+                    <Chip
+                      key={item.id}
+                      label={on ? `${editing.indexOf(item.id) + 1}. ${item.title}` : item.title}
+                      active={on}
+                      disabled={!on && editing.length >= 9}
+                      onPress={() => setEditing(on ? editing.filter((k) => k !== item.id) : [...editing, item.id])}
+                    />
+                  );
+                })}
+              </View>
+              <Button label="Save tiles" busy={busy === "save"} disabled={!editing.length || !!busy} onPress={() => patch({ tiles: editing }, "Tiles saved as a new version.")} />
+            </View>
+          ) : null}
+          <Button
+            kind="secondary"
+            label={dashboard.shared ? "Make private" : "Share with workspace"}
+            disabled={!!busy}
+            onPress={() => patch({ shared: !dashboard.shared }, dashboard.shared ? "The dashboard is private again." : "Shared with your workspace.")}
+          />
+          <Button
+            kind="ghost"
+            label={busy === "rebuild" ? "Rebuilding…" : "Rebuild automatic dashboard"}
+            disabled={!!busy}
+            onPress={() => run("rebuild", () => api<AutoDashboard>(`${root}/auto-dashboard/rebuild`, { method: "POST" }), "Rebuilt. Open Analytics › Dashboard to see it.")}
+          />
+        </>
+      ) : (
+        <P muted>Only the person who built this dashboard can edit or share it.</P>
+      )}
+      {data && data.shared.length ? (
+        <Disclosure title={`Shared by teammates (${data.shared.length})`}>
+          {data.shared.map((item) => (
+            <ListItem
+              key={item.id}
+              title={`Version ${item.number}`}
+              hint={when(item.created_at)}
+              onPress={() => run("open", () => api<AutoDashboard>(`${workspacePath}/auto-dashboards/${item.id}`), `Showing version ${item.number}.`)}
+            />
+          ))}
+        </Disclosure>
+      ) : null}
+    </>
+  );
+}
+

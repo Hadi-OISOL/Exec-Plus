@@ -5,8 +5,9 @@ import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { api, rootOf, Source } from "../api";
+import { useNav } from "../nav";
 import { color, font, space } from "../theme";
-import { Bars, Card, Chip, ErrorText, Loading, P, Receipt, exact, s } from "../ui";
+import { Bars, Button, Card, Chip, ErrorText, Loading, P, Receipt, exact, s } from "../ui";
 import type { Brief } from "./FileQuestions";
 import { About, Checks, CloserLook, Findings, Forecast, Quality, Unusual } from "./FileTabs";
 
@@ -101,6 +102,7 @@ export function FileAnalytics({
   ask: (question: string) => void;
   onReview: () => void;
 }) {
+  const nav = useNav();
   const root = rootOf(source);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [tiles, setTiles] = useState<Tile[] | null>(null);
@@ -178,10 +180,11 @@ export function FileAnalytics({
         )
       ) : tiles === null ? (
         <Loading label="Building your dashboard…" />
-      ) : tiles.length === 0 ? (
-        <P muted>No dashboard yet for this file.</P>
       ) : (
-        tiles.map((tile) =>
+        <>
+          {tiles.length === 0 ? <P muted>No dashboard yet for this file.</P> : null}
+          <Button kind="secondary" label="Edit or share this dashboard" onPress={() => nav.push({ name: "builder", source })} />
+          {tiles.map((tile) =>
           tile.kpi ? (
             <Card key={tile.id}>
               <Text style={s.muted}>{tile.kpi.label}</Text>
@@ -197,7 +200,8 @@ export function FileAnalytics({
               {tile.chart ? <Bars rows={chartRows(tile.chart)} unit={tile.chart.y?.unit} /> : null}
             </Receipt>
           ),
-        )
+          )}
+        </>
       )}
     </View>
   );

@@ -1,5 +1,5 @@
 /* Use case: The phone version of the website's "Review & refine data understanding" area for one upload.
-What it does: Shows the saved shared meaning with its missing details and suggested units, edits the dataset and column definitions and saves them with the expected version, keeps the private analysis goal, lists earlier definition versions, the column map and the stored source artifacts. */
+What it does: Shows the saved shared meaning with its missing details and suggested units, edits the dataset, column, measure (with required filters) and relationship definitions and saves them with the expected version, keeps the private analysis goal, lists earlier definition versions, the column map and the stored source artifacts. */
 
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
@@ -51,8 +51,10 @@ type Definition = {
   update_mode: string;
   columns: Column[];
   metrics: Metric[];
-  relationships: { join_path_id: string; state: string; cardinality: string }[];
+  relationships: Relationship[];
 };
+type Relationship = { join_path_id: string; state: string; cardinality: string };
+type PathOption = { id: string; left_name: string; left_column: string; right_name: string; right_column: string };
 type Understanding = {
   revision_id: string;
   version: number;
@@ -61,6 +63,8 @@ type Understanding = {
   questions: string[];
   unit_suggestions?: { column: string; unit: string; currency: string; source: string; question: string }[];
   can_edit: boolean;
+  column_types: Record<string, string>;
+  relationship_options: PathOption[];
   preference: { domain_hint: string; goal: string };
   history: { id: string; version: number; state: string; created_at: string }[];
 };
@@ -82,6 +86,22 @@ const GRAINS = ["unknown", "record", "order", "order_item", "customer", "invento
 const ROLES = ["metric", "dimension", "identifier", "ordinal", "ignored"];
 const TAGS = ["", "revenue", "sales", "cost", "amount", "quantity", "stock", "price", "headcount", "salary", "tenure", "turnover", "hires"];
 const words = (v: string) => v.replace(/_/g, " ");
+const AGGREGATIONS = ["sum", "avg", "count", "min", "max"];
+const OPERATORS: [string, string][] = [
+  ["eq", "equals"],
+  ["ieq", "equals ignoring case"],
+  ["ne", "does not equal"],
+  ["lt", "less than"],
+  ["lte", "at most"],
+  ["gt", "greater than"],
+  ["gte", "at least"],
+];
+const REVIEW_STATES: [string, string][] = [
+  ["inferred", "Proposed, not approved"],
+  ["confirmed", "Confirmed"],
+  ["rejected", "Rejected"],
+  ["needs_review", "Needs review"],
+];
 
 function ColumnMap({ root }: { root: string }) {
   const { data, error } = useLoad(() => api<{ columns: SchemaColumn[] }>(`${root}/schema`), [root]);
@@ -197,6 +217,17 @@ export function MeaningScreen({ source }: { source: Source }) {
   const column = definition?.columns.find((c) => c.name === selected);
   const change = (changes: Partial<Column>) =>
     definition && setDefinition({ ...definition, columns: definition.columns.map((c) => (c.name === selected ? { ...c, ...changes } : c)) });
+  const metricColumns = definition?.columns.filter((c) => c.role === "metric").map((c) => c.name) ?? [];
+  const changeMetric = (index: number, changes: Partial<Metric>) =>
+    definition && setDefinition({ ...definition, metrics: definition.metrics.map((m, i) => (i === index ? { ...m, ...changes } : m)) });
+  const changeRelationship = (id: string, changes: Partial<Relationship>) => {
+    if (!definition) return;
+    const current = definition.relationships.find((r) => r.join_path_id === id);
+    setDefinition({
+      ...definition,
+      relationships: [...definition.relationships.filter((r) => r.join_path_id !== id), { join_path_id: id, state: "inferred", cardinality: "many_to_one", ...current, ...changes }],
+    });
+  };
   const pendingUnits = (context?.unit_suggestions ?? []).filter((item) => {
     const current = definition?.columns.find((c) => c.name === item.column);
     return current && !current.unit && !current.currency && !current.unit_column;
@@ -332,18 +363,104 @@ export function MeaningScreen({ source }: { source: Source }) {
             </Receipt>
           ) : null}
 
-          {definition.metrics.length ? (
-            <Disclosure title={`Saved measures (${definition.metrics.length})`}>
-              <P muted>Required filters apply to every new calculation of that measure. Edit measures on the website.</P>
-              {definition.metrics.map((m, i) => (
-                <Line
-                  key={`${m.name}-${i}`}
-                  label={m.name}
-                  value={`${m.aggregation} of ${m.column}${m.filters.map((f) => `; ${f.column} ${f.operator} ${String(f.value)}`).join("")}`}
-                />
-              ))}
-            </Disclosure>
-          ) : null}
+          <Disclosure title={`Measures and required filters (${definition.metrics.length})`}>
+            <P muted>Define a default calculation for a numeric column. Required filters apply to every new calculation of that column. Dates and time zones are descriptive; nothing is converted.</P>
+            {definition.metrics.map((metric, index) => (
+              <Receipt key={index} title={metric.name || `Measure ${index + 1}`} kicker={`Measure ${index + 1}`}>
+                <View style={{ gap: space(3) }}>
+                  <Field label="Measure name" value={metric.name} editable={!locked} maxLength={80} onChangeText={(name) => changeMetric(index, { name })} />
+                  <Pick label="Measure column" options={metricColumns} value={metric.column} onChange={(c) => !locked && changeMetric(index, { column: c })} />
+                  <Pick label="Calculation" options={AGGREGATIONS} value={metric.aggregation} onChange={(aggregation) => !locked && changeMetric(index, { aggregation })} />
+                  {metric.filters.map((filter, position) => {
+                    const boolean = context.column_types[filter.column] === "boolean";
+                    const setFilter = (changes: Partial<Filter>) =>
+                      changeMetric(index, { filters: metric.filters.map((item, j) => (j === position ? { ...item, ...changes } : item)) });
+                    return (
+                      <Card key={position}>
+                        <Pick
+                          label={`Required filter ${position + 1}: column`}
+                          options={definition.columns.map((c) => c.name)}
+                          value={filter.column}
+                          onChange={(c) => !locked && setFilter({ column: c, value: context.column_types[c] === "boolean" ? false : "" })}
+                        />
+                        <Pick
+                          label="Condition"
+                          options={OPERATORS.map(([, label]) => label)}
+                          value={OPERATORS.find(([key]) => key === filter.operator)?.[1] ?? filter.operator}
+                          onChange={(label) => !locked && setFilter({ operator: OPERATORS.find(([, l]) => l === label)?.[0] ?? "eq" })}
+                        />
+                        {boolean ? (
+                          <Choice
+                            label="Value"
+                            options={[["true", "true"], ["false", "false"]] as const}
+                            value={String(filter.value) === "true" ? "true" : "false"}
+                            onChange={(v) => !locked && setFilter({ value: v === "true" })}
+                          />
+                        ) : (
+                          <Field label="Value" value={String(filter.value)} editable={!locked} maxLength={200} onChangeText={(value) => setFilter({ value })} />
+                        )}
+                        <Button
+                          kind="ghost"
+                          label="Remove filter"
+                          disabled={locked}
+                          onPress={() => changeMetric(index, { filters: metric.filters.filter((_, j) => j !== position) })}
+                        />
+                      </Card>
+                    );
+                  })}
+                  <Button
+                    kind="secondary"
+                    label="Add required filter"
+                    disabled={locked || metric.filters.length >= 20 || !definition.columns.length}
+                    onPress={() => {
+                      const first = definition.columns[0].name;
+                      changeMetric(index, { filters: [...metric.filters, { column: first, operator: "eq", value: context.column_types[first] === "boolean" ? false : "" }] });
+                    }}
+                  />
+                  <Button
+                    kind="danger"
+                    label="Remove measure"
+                    disabled={locked}
+                    onPress={() => setDefinition({ ...definition, metrics: definition.metrics.filter((_, i) => i !== index) })}
+                  />
+                </View>
+              </Receipt>
+            ))}
+            <Button
+              kind="secondary"
+              label="Add a measure"
+              disabled={locked || definition.metrics.length >= 24 || !metricColumns.length}
+              onPress={() => setDefinition({ ...definition, metrics: [...definition.metrics, { name: "", column: metricColumns[0], aggregation: "sum", filters: [] }] })}
+            />
+            {!metricColumns.length ? <P muted>Mark a column as a measure first.</P> : null}
+          </Disclosure>
+
+          <Disclosure title={`Dataset relationships (${context.relationship_options.length})`}>
+            <P muted>Review declared relationships before using a join. The right-hand key must identify one row. Repeated keys cannot multiply a measure from the other dataset.</P>
+            {!context.relationship_options.length ? <P muted>No relationships have been declared for this dataset.</P> : null}
+            {context.relationship_options.map((path) => {
+              const value = definition.relationships.find((item) => item.join_path_id === path.id);
+              return (
+                <Card key={path.id}>
+                  <Text style={[s.p, { fontWeight: "700" }]}>
+                    {path.left_name} ({path.left_column}) → {path.right_name} ({path.right_column})
+                  </Text>
+                  <Pick
+                    label="Relationship review"
+                    options={REVIEW_STATES.map(([, label]) => label)}
+                    value={REVIEW_STATES.find(([key]) => key === (value?.state ?? "inferred"))?.[1] ?? ""}
+                    onChange={(label) => !locked && changeRelationship(path.id, { state: REVIEW_STATES.find(([, l]) => l === label)?.[0] ?? "inferred" })}
+                  />
+                  <Choice
+                    label="Rows matched from left to right"
+                    options={[["many_to_one", "Many to one"], ["one_to_one", "One to one"]] as const}
+                    value={(value?.cardinality ?? "many_to_one") as "many_to_one"}
+                    onChange={(cardinality) => !locked && changeRelationship(path.id, { cardinality })}
+                  />
+                </Card>
+              );
+            })}
+          </Disclosure>
 
           {context.can_edit ? (
             <View style={{ gap: space(2) }}>
