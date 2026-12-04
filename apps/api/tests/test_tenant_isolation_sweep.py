@@ -38,6 +38,8 @@ PUBLIC = {
     ("POST", "/auth/register"),
     ("POST", "/auth/login"),
     ("POST", "/auth/reset-password"),
+    ("POST", "/auth/reset-password/request"),
+    ("POST", "/auth/verify-email"),
     ("POST", "/auth/logout"),
     ("POST", "/auth/oauth/exchange"),
     ("GET", "/auth/google/config"),
@@ -52,6 +54,7 @@ EMBED = {
     ("POST", "/embed/session/board"),
 }
 OWN_ACCOUNT = {
+    ("POST", "/auth/verify-email/resend"),
     ("GET", "/auth/me"),
     ("GET", "/admin/access"),
     ("GET", "/auth/account"),
