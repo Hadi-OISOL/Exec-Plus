@@ -6,10 +6,11 @@ import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useState } from "react";
 import Svg, { Path } from "react-native-svg";
-import { KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { api, API, saveToken } from "../api";
-import { color, space } from "../theme";
-import { Button, Chip, ErrorText, Field, Notice, P, Receipt, Screen, s } from "../ui";
+import { color, font, space } from "../theme";
+import { Appear, Brand, Button, Choice, ErrorText, Field, Notice, P, s, Trace } from "../ui";
 import { ResetScreen } from "./Reset";
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
@@ -91,56 +92,83 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Screen kicker="Every number comes with a receipt" title={mode === "login" ? "Welcome back." : "Make your account."}>
-        <View style={[s.row, { marginBottom: space(1) }]}>
-          <Chip label="Sign in" active={mode === "login"} onPress={() => setMode("login")} />
-          <Chip label="Create account" active={mode === "signup"} onPress={() => setMode("signup")} />
-        </View>
-        {mode === "signup" && (
-          <>
-            <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" />
-            <Field label="Company or team" value={company} onChangeText={setCompany} />
-          </>
-        )}
-        <Field
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoComplete="email"
-          keyboardType="email-address"
-        />
-        <Field
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          onSubmitEditing={submit}
-        />
-        <Notice tone="success" text={notice} />
-        <ErrorText text={error} />
-        <Button label={mode === "login" ? "Sign in" : "Create account"} onPress={submit} busy={busy} />
-        <Text style={{ textAlign: "center", color: color.textMuted }}>or</Text>
-        <Pressable
-          onPress={busy ? undefined : google}
-          accessibilityRole="button"
-          accessibilityLabel="Continue with Google"
-          style={({ pressed }) => [s.button, s.secondary, { flexDirection: "row", gap: space(3), borderColor: color.border, backgroundColor: color.surface }, (pressed || busy) && { opacity: 0.7 }]}
-        >
-          <GoogleMark />
-          <Text style={[s.buttonText, { color: color.text }]}>Continue with Google</Text>
-        </Pressable>
-        {mode === "login" && (
-          <Pressable onPress={() => { setError(""); setNotice(""); setMode("reset"); }} accessibilityRole="link">
-            <Text style={{ color: color.primaryText, fontWeight: "600", textAlign: "center" }}>Forgot your password?</Text>
-          </Pressable>
-        )}
-        <Receipt title="What you get" stamp="EXACT">
-          <P>Upload a file, ask in your own words, and every number is calculated from your data — never guessed by the AI.</P>
-        </Receipt>
-        <P muted>Accounts are shared between the website and this app.</P>
-      </Screen>
+      <SafeAreaView style={s.safe} edges={["top"]}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
+          <View style={{ paddingHorizontal: space(5), paddingTop: space(3), paddingBottom: space(8), gap: space(5) }}>
+            <Brand size={19} />
+            <Appear>
+              <Text style={{ ...font.heading, color: color.onField, fontSize: 44, lineHeight: 46, letterSpacing: -1.3 }} accessibilityRole="header">
+                Ask your data.{"\n"}Get the{" "}
+                <Text style={{ backgroundColor: color.signal, color: color.onSignal }}> exact </Text>
+                {"\n"}number.
+              </Text>
+            </Appear>
+            <Appear delay={120}>
+              <Text style={{ color: color.onFieldMuted, fontSize: 16, lineHeight: 23 }}>
+                A read-only engine measures your file. Every answer shows the working behind it.
+              </Text>
+            </Appear>
+            <Trace onField steps={["Your file", "Read-only query", "Matching rows"]} />
+          </View>
+          <View style={[s.paper, { overflow: "visible" }]}>
+            <View style={[s.body, { paddingBottom: space(10) }]}>
+              <Choice
+                options={[["login", "Sign in"], ["signup", "Create account"]] as const}
+                value={mode === "signup" ? "signup" : "login"}
+                onChange={setMode}
+              />
+              <Text style={{ ...font.heading, fontSize: 24, letterSpacing: -0.5, color: color.text }}>
+                {mode === "login" ? "Welcome back." : "Make your account."}
+              </Text>
+              {mode === "signup" && (
+                <>
+                  <Field label="Your name" value={name} onChangeText={setName} autoComplete="name" />
+                  <Field label="Company or team" value={company} onChangeText={setCompany} />
+                </>
+              )}
+              <Field
+                label="Email"
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                autoComplete="email"
+                keyboardType="email-address"
+              />
+              <Field
+                label="Password"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                onSubmitEditing={submit}
+              />
+              <Notice tone="success" text={notice} />
+              <ErrorText text={error} />
+              <Button label={mode === "login" ? "Sign in" : "Create account"} onPress={submit} busy={busy} />
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space(3) }}>
+                <View style={{ flex: 1, height: 1, backgroundColor: color.border }} />
+                <Text style={{ color: color.textMuted }}>or</Text>
+                <View style={{ flex: 1, height: 1, backgroundColor: color.border }} />
+              </View>
+              <Pressable
+                onPress={busy ? undefined : google}
+                accessibilityRole="button"
+                accessibilityLabel="Continue with Google"
+                style={({ pressed }) => [s.button, s.secondary, { flexDirection: "row", gap: space(3) }, (pressed || busy) && { opacity: 0.7 }]}
+              >
+                <GoogleMark />
+                <Text style={[s.buttonText, { color: color.text }]}>Continue with Google</Text>
+              </Pressable>
+              {mode === "login" && (
+                <Pressable onPress={() => { setError(""); setNotice(""); setMode("reset"); }} accessibilityRole="link" style={{ minHeight: 44, justifyContent: "center" }}>
+                  <Text style={{ color: color.primaryText, fontWeight: "600", textAlign: "center" }}>Forgot your password?</Text>
+                </Pressable>
+              )}
+              <P muted>Accounts are shared between the website and this app.</P>
+            </View>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }

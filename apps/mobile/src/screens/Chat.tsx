@@ -2,7 +2,7 @@
 What it does: Creates or reopens a private thread, sends questions as background jobs (live activity steps, stop, resume after the app returns, plain /ask fallback) and shows each answer as a receipt with exact figures, tables, bars or trend lines, compound results, patterns, data maps, quoted sources, calculation evidence, clarification choices, follow-ups, saving and PDF/Excel/CSV/PNG export. */
 
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
 import { api, ApiError, downloadAndShare, MIME, newRequestId, rootOf, Source } from "../api";
 import {
   activityStages,
@@ -34,6 +34,7 @@ import {
   P,
   Receipt,
   Table,
+  Trace,
   Toggle,
   Trend,
   exact,
@@ -358,18 +359,30 @@ export function ChatView({
       <ScrollView ref={scroll} contentContainerStyle={{ gap: space(5), padding: space(4), paddingBottom: space(6) }} keyboardShouldPersistTaps="handled">
         {loading && <Loading label="Opening your chat…" />}
         {!loading && turns.length === 0 && !pending && !stalled && (
-          <Appear style={{ gap: space(3), marginTop: space(6) }}>
-            <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.6, color: color.primaryText }}>ASK OSALYTIX</Text>
-            <Text style={{ ...font.heading, fontSize: 28, lineHeight: 34, color: color.text }} accessibilityRole="header">
-              What would you like to know?
-            </Text>
-            <P muted>
-              Ask in your own words, in any language. Every number is calculated from your file{source ? ` "${source.datasetName}"` : ""}, then
-              double-checked.
-            </P>
-            <View style={[s.row, { marginTop: space(2) }]}>
+          <Appear style={{ gap: space(4), marginTop: space(2) }}>
+            <View style={{ backgroundColor: color.field, borderRadius: 20, padding: space(5), gap: space(4) }}>
+              <Text style={{ color: color.onFieldMuted, fontSize: 14, fontWeight: "600" }}>Ask Osalytix</Text>
+              <Text style={{ ...font.heading, fontSize: 32, lineHeight: 35, letterSpacing: -0.8, color: color.onField }} accessibilityRole="header">
+                What would you like to know?
+              </Text>
+              <Text style={{ color: color.onFieldMuted, fontSize: 15, lineHeight: 22 }}>
+                Ask in your own words, in any language. Every number is calculated from {source ? `"${source.datasetName}"` : "your file"}, then double-checked.
+              </Text>
+              <Trace onField steps={["Your file", "Read-only query", "Exact answer"]} />
+            </View>
+            <Text style={{ color: color.textMuted, fontSize: 14, fontWeight: "600" }}>Try one of these</Text>
+            <View style={{ gap: space(2) }}>
               {starters.map((item) => (
-                <Chip key={item} label={item} onPress={() => send(item)} />
+                <Pressable
+                  key={item}
+                  onPress={() => send(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={item}
+                  style={({ pressed }) => [s.card, { flexDirection: "row", alignItems: "center", minHeight: 52, paddingVertical: space(3) }, pressed && { backgroundColor: color.surfaceHover, transform: [{ scale: 0.98 }] }]}
+                >
+                  <Text style={[s.p, { flex: 1, fontWeight: "500" }]}>{item}</Text>
+                  <Text style={{ color: color.primaryText, fontSize: 18 }}>→</Text>
+                </Pressable>
               ))}
             </View>
           </Appear>
@@ -418,20 +431,20 @@ function Activity({ watched, cancelling, onCancel }: { watched: Watched | null; 
   const stopping = !!job && (job.cancel_requested || job.status === "cancelling");
   return (
     <View
-      style={{ gap: space(3), padding: space(4), borderRadius: 6, borderWidth: 1, borderStyle: "dashed", borderColor: color.textMuted, backgroundColor: color.surface }}
+      style={[s.receipt, { gap: space(3) }]}
       accessibilityLiveRegion="polite"
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space(3) }}>
         <ActivityIndicator color={color.primaryText} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1.2, color: color.primaryText }}>WORKING ON IT</Text>
+          <Text style={{ fontSize: 13, fontWeight: "600", color: color.primaryText }}>Working on it</Text>
           <Text style={s.p}>{job ? jobHeadline(job) : "Sending your question…"}</Text>
         </View>
       </View>
       {steps.map((step) => (
         <View key={step.stage} style={{ flexDirection: "row", justifyContent: "space-between", gap: space(3) }} accessible accessibilityLabel={`${stageLabel(step.stage)}: ${eventStatusLabel(step.status)}`}>
           <Text style={[s.muted, { flex: 1 }]}>{stageLabel(step.stage)}</Text>
-          <Text style={s.meta}>{eventStatusLabel(step.status).toUpperCase()}</Text>
+          <Text style={s.meta}>{eventStatusLabel(step.status)}</Text>
         </View>
       ))}
       {job && !isTerminalJob(job) ? (
@@ -444,10 +457,10 @@ function Activity({ watched, cancelling, onCancel }: { watched: Watched | null; 
 function Question({ text }: { text: string }) {
   return (
     <View
-      style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: color.field, borderRadius: 18, borderBottomRightRadius: 4, paddingVertical: space(3), paddingHorizontal: space(4) }}
+      style={{ alignSelf: "flex-end", maxWidth: "85%", backgroundColor: color.primary, borderRadius: 18, borderBottomRightRadius: 4, paddingVertical: space(3), paddingHorizontal: space(4) }}
       accessibilityLabel={`You asked: ${text}`}
     >
-      <Text style={{ color: color.onField, fontSize: 15, lineHeight: 21 }}>{text}</Text>
+      <Text style={{ color: color.onPrimary, fontSize: 15, lineHeight: 21 }}>{text}</Text>
     </View>
   );
 }
@@ -468,7 +481,7 @@ function Result({ data, chartType }: { data: Numerical; chartType?: string }) {
       <Text style={[s.muted, { marginBottom: space(1) }]}>{data.lineage?.aggregation === "rows" ? "Here are the matching records." : "Here's the breakdown."}</Text>
       {points && points.length > 1 ? chartType === "line" ? <Trend rows={points} /> : <Bars rows={points} /> : null}
       <Table columns={columns} rows={rows} />
-      {data.matched_records != null ? <Text style={[s.meta, { marginTop: space(2) }]}>{exact(data.matched_records)} MATCHING RECORDS</Text> : null}
+      {data.matched_records != null ? <Text style={[s.meta, { marginTop: space(2) }]}>{exact(data.matched_records)} matching records</Text> : null}
     </View>
   );
 }
@@ -712,8 +725,14 @@ function TurnView({
         footer={verified ? `Checked against ${exact(lineage?.records_analyzed)} source records` : undefined}
       >
         <View style={{ gap: space(2) }}>
-          {note ? <Text style={[s.meta, { color: color.primaryText }]}>✓ {note.toUpperCase()}</Text> : null}
-          {a?.value !== undefined ? <Figure label={a.label} value={a.value} size={38} /> : null}
+          {note ? <Text style={[s.meta, { color: color.success, fontWeight: "600" }]}>✓ {note}</Text> : null}
+          {a?.value !== undefined ? <Figure label={a.label} value={a.value} size={38} highlight={verified} /> : null}
+          {verified && lineage ? (
+            <Trace
+              steps={[lineage.dataset_name || "Your file", "Read-only query", `${exact(lineage.records_analyzed)} rows`]}
+              style={{ marginVertical: space(1) }}
+            />
+          ) : null}
           {(a?.narrative?.segments ?? []).map((seg) => (
             <P key={seg.statement_id}>{seg.text}</P>
           ))}
@@ -756,7 +775,7 @@ function TurnView({
           {turn.status === "partial" ? <Notice text="Partial answer — check the limitations below." /> : null}
           {a?.citations?.length && a.coverage !== "data" ? (
             <View style={{ gap: space(2) }}>
-              <Text style={s.meta}>QUOTED FROM YOUR DOCUMENTS</Text>
+              <Text style={s.meta}>Quoted from your documents</Text>
               {a.citations.map((c) => (
                 <View key={c.chunk_id} style={{ borderLeftWidth: 3, borderLeftColor: color.primary, paddingLeft: space(3) }}>
                   <Text style={[s.p, { fontStyle: "italic" }]}>“{c.text}”</Text>
@@ -775,13 +794,13 @@ function TurnView({
           {a?.rows ? <Result data={a} chartType={a.presentation?.chart?.type} /> : null}
           {a?.presentation?.share_of_total?.length && a.presentation.chart?.type === "pie" ? (
             <View>
-              <Text style={s.meta}>SHARE OF TOTAL</Text>
+              <Text style={s.meta}>Share of total</Text>
               {a.presentation.share_of_total.map((p) => <Line key={p.label} label={p.label || "—"} value={`${p.percent}%`} />)}
             </View>
           ) : null}
           {(a?.additional_data ?? []).map((extra, i) => (
             <View key={extra.lineage?.query_id ?? i} style={{ gap: space(2), paddingTop: space(3), borderTopWidth: 1, borderTopColor: color.border }}>
-              <Text style={s.meta}>CALCULATION {i + 2}</Text>
+              <Text style={s.meta}>Calculation {i + 2}</Text>
               <Text style={{ ...font.heading, fontSize: 17, color: color.text }}>{extra.label ?? `Calculation ${i + 2}`}</Text>
               {extra.value !== undefined ? <Figure value={extra.value} size={30} /> : null}
               <Result data={extra} />
@@ -794,8 +813,8 @@ function TurnView({
               <Line label="Definition status" value={a.guidance.definition_state.replace(/_/g, " ")} />
               {(a.sources ?? []).map((src) => (
                 <Text key={src.revision_id} style={s.meta} selectable>
-                  SOURCE {src.revision_id}
-                  {src.understanding_id ? ` · DEFINITION ${src.understanding_id}` : ""}
+                  Source {src.revision_id}
+                  {src.understanding_id ? ` · definition ${src.understanding_id}` : ""}
                 </Text>
               ))}
             </Disclosure>
