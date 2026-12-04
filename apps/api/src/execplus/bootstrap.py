@@ -7,6 +7,7 @@ import tempfile
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
+from typing import Literal
 
 import boto3
 from botocore.config import Config
@@ -445,6 +446,8 @@ def build_runtime(settings: Settings) -> "Runtime":
         google_access=google_access,
         connectors=connectors,
         local_registration_enabled=settings.local_registration_enabled,
+        email_enabled=settings.email_mode == "smtp",
+        email_verification=settings.email_verification,
         upload_chunk_bytes=settings.upload_chunk_bytes,
         upload_inline_bytes=settings.upload_inline_bytes,
         upload_session_hours=settings.upload_session_hours,
@@ -491,6 +494,8 @@ class Runtime:
     google_access: GoogleAccessService | None = None
     connectors: ConnectorService | None = None
     local_registration_enabled: bool = True
+    email_enabled: bool = False
+    email_verification: Literal["off", "notice", "required"] = "notice"
     upload_chunk_bytes: int = 8 * 1024 * 1024
     upload_inline_bytes: int = 20 * 1024 * 1024
     upload_session_hours: int = 24
@@ -533,6 +538,9 @@ class Runtime:
             SQLAccountStore(self.engine),
             ScryptPasswords(),
             registration_enabled=self.local_registration_enabled,
+            email=self.reports.email if self.email_enabled else None,
+            web_origin=self.reports.web_origin,
+            verification=self.email_verification,
         )
 
     @cached_property

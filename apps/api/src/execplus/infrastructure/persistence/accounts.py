@@ -41,6 +41,7 @@ class SQLAccountRepository(SQLWorkspaceRepository):
                 password_hash=account.password_hash,
                 password_changed_at=account.password_changed_at,
                 disabled_at=account.disabled_at,
+                email_verified_at=account.email_verified_at,
             )
         )
 
@@ -58,7 +59,11 @@ class SQLAccountRepository(SQLWorkspaceRepository):
         if row is None:
             return None
         return LocalAccount(
-            self.user(user_id), row["password_hash"], row["password_changed_at"], row["disabled_at"]
+            self.user(user_id),
+            row["password_hash"],
+            row["password_changed_at"],
+            row["disabled_at"],
+            row["email_verified_at"],
         )
 
     def lock_account_workspaces(self, user_id: UUID) -> None:
@@ -78,6 +83,7 @@ class SQLAccountRepository(SQLWorkspaceRepository):
                 password_hash=account.password_hash,
                 password_changed_at=account.password_changed_at,
                 disabled_at=account.disabled_at,
+                email_verified_at=account.email_verified_at,
             )
         )
 
@@ -130,6 +136,30 @@ class SQLAccountRepository(SQLWorkspaceRepository):
                     created_at=datetime.now(timezone.utc),
                 )
             )
+
+    def set_email_verification(
+        self, user_id: UUID, digest: str | None, expires_at: datetime
+    ) -> None:
+        table = s.account_email_verifications
+        self.connection.execute(delete(table).where(table.c.user_id == user_id))
+        if digest is not None:
+            self.connection.execute(
+                insert(table).values(
+                    user_id=user_id,
+                    code_hash=digest,
+                    expires_at=expires_at,
+                    created_at=datetime.now(timezone.utc),
+                )
+            )
+
+    def email_verification(self, digest: str) -> tuple[UUID, datetime] | None:
+        table = s.account_email_verifications
+        row = self.connection.execute(
+            select(table.c.user_id, table.c.expires_at)
+            .where(table.c.code_hash == digest)
+            .with_for_update()
+        ).one_or_none()
+        return (row[0], row[1]) if row else None
 
     def reset_code(self, user_id: UUID) -> tuple[str, datetime] | None:
         row = self.connection.execute(
@@ -232,10 +262,10 @@ class SQLAccountStore:
     def consume_auth_attempt(
         self, operation: str, identifier: str, peer: str, now: datetime
     ) -> bool:
-        duration = 3600 if operation == "register" else 900
+        duration = 3600 if operation in {"register", "verify_send", "reset_request"} else 900
         epoch = int(now.timestamp())
         window = datetime.fromtimestamp(epoch - epoch % duration, timezone.utc)
-        account_limit = 10 if operation == "login" else 5
+        account_limit = {"login": 10, "verify_send": 3, "reset_request": 3}.get(operation, 5)
         peer_limit = 20 if operation == "register" else 60
         limits = [
             (

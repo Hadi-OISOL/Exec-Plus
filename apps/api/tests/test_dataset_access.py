@@ -633,6 +633,7 @@ def test_policy_migration_preserves_existing_tables_and_refuses_nonempty_downgra
         "google_connections",
         "connector_connections",
         "account_reset_codes",
+        "account_email_verifications",
         "external_identities",
         "upload_sessions",
         "user_storage_quotas",

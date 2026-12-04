@@ -7,7 +7,7 @@ from dataclasses import asdict
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from execplus.application.services.accounts import AccountService
@@ -57,6 +57,16 @@ class ResetInput(BaseModel):
     new_password: str = Field(min_length=1, max_length=128, repr=False)
 
 
+class ResetRequestInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(min_length=3, max_length=254)
+
+
+class VerifyInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(min_length=1, max_length=128, repr=False)
+
+
 class DisableInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     password: str = Field(min_length=1, max_length=128, repr=False)
@@ -82,19 +92,54 @@ class GuideInput(BaseModel):
 def options(accounts: Service) -> object:
     return {
         "local_registration_enabled": accounts.registration_enabled,
-        "email_verification": "unavailable",
-        "password_recovery": "operator_reset_code",
+        "email_verification": accounts.verification_mode,
+        "password_recovery": "email_code" if accounts.email else "operator_reset_code",
     }
 
 
 @router.post("/auth/register", status_code=202)
-def register(body: RegistrationInput, request: Request, accounts: Service) -> dict[str, str]:
-    accounts.register(
-        body.email, body.password, body.display_name, body.workspace_name, peer(request)
+def register(
+    body: RegistrationInput, request: Request, background: BackgroundTasks, accounts: Service
+) -> dict[str, str]:
+    background.add_task(
+        accounts.deliver_quietly,
+        accounts.register(
+            body.email, body.password, body.display_name, body.workspace_name, peer(request)
+        ),
     )
     return {
-        "message": "If this address was available, your local account is ready. "
-        "Try signing in with your password. No email has been sent or verified."
+        "message": "If this address was available, your account is ready. "
+        "Sign in with your password."
+        + (
+            " We also emailed you a link to confirm your address."
+            if accounts.verification_mode != "off"
+            else ""
+        )
+    }
+
+
+@router.post("/auth/verify-email")
+def verify_email(body: VerifyInput, request: Request, accounts: Service) -> dict[str, str]:
+    accounts.verify_email(body.token, peer(request))
+    return {"message": "Thanks, your email address is confirmed."}
+
+
+@router.post("/auth/verify-email/resend", status_code=202)
+def resend_verification(request: Request, actor: Actor, accounts: Service) -> dict[str, str]:
+    accounts.deliver(accounts.resend_verification(actor, peer(request)))
+    return {"message": "If your address still needs confirming, we've sent a new link."}
+
+
+@router.post("/auth/reset-password/request", status_code=202)
+def request_password_reset(
+    body: ResetRequestInput, request: Request, background: BackgroundTasks, accounts: Service
+) -> dict[str, str]:
+    background.add_task(
+        accounts.deliver_quietly, accounts.request_password_reset(body.email, peer(request))
+    )
+    return {
+        "message": "If an account uses this address, we've emailed it a one-time reset code. "
+        "The code expires in 30 minutes."
     }
 
 

@@ -78,6 +78,15 @@ class LocalAccount:
     password_hash: str = field(repr=False)
     password_changed_at: datetime
     disabled_at: datetime | None
+    email_verified_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class OutgoingEmail:
+    user_id: UUID
+    recipient: str
+    subject: str
+    body: str = field(repr=False)
 
 
 @dataclass(frozen=True)

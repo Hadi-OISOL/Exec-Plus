@@ -66,9 +66,17 @@ def set_session_cookie(
     )
 
 
+VERIFICATION_EXEMPT = ("/auth/", "/me/profile")
+
+
 def get_actor(request: Request) -> User:
-    identity: IdentityProvider = request.app.state.runtime.identity
-    return identity.authenticate(session_token(request))
+    runtime = request.app.state.runtime
+    identity: IdentityProvider = runtime.identity
+    actor = identity.authenticate(session_token(request))
+    accounts = getattr(runtime, "accounts", None)
+    if accounts is not None and not request.url.path.startswith(VERIFICATION_EXEMPT):
+        accounts.require_verified(actor)
+    return actor
 
 
 Actor = Annotated[User, Depends(get_actor)]

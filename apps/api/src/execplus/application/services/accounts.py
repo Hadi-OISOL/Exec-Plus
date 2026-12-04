@@ -9,10 +9,12 @@ import secrets
 from collections.abc import Callable
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal
+from urllib.parse import urlencode
 from uuid import UUID, uuid4
 
 from execplus.application.account_ports import AccountRepository, AccountStore, PasswordHasher
+from execplus.application.ports import EmailDelivery
 from execplus.application.services.workspaces import checked_name, normalized_email
 from execplus.domain.accounts import (
     GUIDE_ACTIONS,
@@ -21,6 +23,7 @@ from execplus.domain.accounts import (
     AccountSession,
     GuideProgress,
     LocalAccount,
+    OutgoingEmail,
     account_text,
     authentication_failed,
     guide_choices,
@@ -41,6 +44,32 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+VerificationMode = Literal["off", "notice", "required"]
+VERIFY_HOURS = 24
+RESET_MINUTES = 30
+
+
+def digest(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def verification_invalid() -> IngestionError:
+    return IngestionError(
+        "verification_invalid",
+        "This verification link is incorrect, already used or expired. "
+        "Sign in and ask for a new link.",
+        400,
+    )
+
+
+def email_unavailable() -> IngestionError:
+    return IngestionError(
+        "email_unavailable",
+        "We can't send email right now. Please try again later or contact support.",
+        503,
+    )
+
+
 class AccountService:
     def __init__(
         self,
@@ -49,12 +78,60 @@ class AccountService:
         *,
         registration_enabled: bool = True,
         clock: Callable[[], datetime] = utc_now,
+        email: EmailDelivery | None = None,
+        web_origin: str = "http://localhost:3000",
+        verification: VerificationMode = "notice",
     ) -> None:
         self.store, self.passwords, self.registration_enabled, self.clock = (
             store,
             passwords,
             registration_enabled,
             clock,
+        )
+        self.email, self.web_origin, self.verification = (
+            email,
+            web_origin.rstrip("/"),
+            verification,
+        )
+
+    @property
+    def verification_mode(self) -> VerificationMode:
+        return self.verification if self.email is not None else "off"
+
+    def deliver(self, message: OutgoingEmail | None) -> None:
+        if message is None:
+            return
+        try:
+            if self.email is None:
+                raise email_unavailable()
+            self.email.send(message.recipient, message.subject, message.body, uuid4())
+        except Exception:
+            with self.store.transaction() as repo:
+                repo.account_event(message.user_id, "email.delivery_failed", self.clock())
+            raise email_unavailable() from None
+
+    def deliver_quietly(self, message: OutgoingEmail | None) -> None:
+        try:
+            self.deliver(message)
+        except Exception:
+            return
+
+    def _verification_email(
+        self, repo: AccountRepository, actor: User, now: datetime
+    ) -> OutgoingEmail:
+        token = secrets.token_urlsafe(32)
+        repo.set_email_verification(actor.id, digest(token), now + timedelta(hours=VERIFY_HOURS))
+        repo.account_event(actor.id, "verification.issued", now)
+        link = f"{self.web_origin}/verify?{urlencode({'token': token})}"
+        return OutgoingEmail(
+            actor.id,
+            actor.email,
+            "Confirm your email for Osalytix",
+            f"Hello {actor.display_name or 'there'},\n\n"
+            "Please confirm this email address for your Osalytix account:\n\n"
+            f"{link}\n\n"
+            f"The link works once and expires in {VERIFY_HOURS} hours. If you did not create "
+            "an Osalytix account, you can ignore this email.\n\nThe Osalytix team\n",
         )
 
     def _rate(self, operation: str, identifier: str, peer: str) -> None:
@@ -65,7 +142,7 @@ class AccountService:
 
     def register(
         self, email: str, password: str, display_name: str, workspace_name: str, peer: str
-    ) -> None:
+    ) -> OutgoingEmail | None:
         if not self.registration_enabled:
             raise IngestionError("registration_unavailable", "Local registration is disabled.", 403)
         email, display_name, workspace_name = (
@@ -82,7 +159,7 @@ class AccountService:
         with self.store.transaction() as repo:
             if not repo.new_user(actor):
                 repo.account_event(None, "registration.unavailable", now)
-                return
+                return None
             repo.add_local_account(LocalAccount(actor, password_hash, now, None))
             repo.add(workspace)
             repo.add(Membership(workspace.id, actor.id, "owner", now))
@@ -98,10 +175,92 @@ class AccountService:
             ):
                 repo.add(UsageEvent(uuid4(), workspace.id, actor.id, kind, quantity, rid, now))
             repo.account_event(actor.id, "registration.completed", now)
+            if self.verification_mode == "off":
+                return None
+            return self._verification_email(repo, actor, now)
+
+    def resend_verification(self, actor: User, peer: str) -> OutgoingEmail | None:
+        if self.verification_mode == "off":
+            raise email_unavailable()
+        self._rate("verify_send", str(actor.id), peer)
+        now = self.clock()
+        with self.store.transaction() as repo:
+            repo.require_active_actor(actor.id)
+            account = repo.local_account(actor.id, lock=True)
+            if account is None or account.email_verified_at is not None:
+                return None
+            return self._verification_email(repo, account.user, now)
+
+    def verify_email(self, token: str, peer: str) -> None:
+        token = account_text(token).strip()
+        if not 20 <= len(token) <= 128:
+            raise verification_invalid()
+        hashed = digest(token)
+        self._rate("verify", hashed, peer)
+        now = self.clock()
+        with self.store.transaction() as repo:
+            found = repo.email_verification(hashed)
+            account = repo.local_account(found[0], lock=True) if found else None
+            if (
+                found is None
+                or account is None
+                or account.disabled_at is not None
+                or found[1] <= now
+            ):
+                raise verification_invalid()
+            repo.set_email_verification(account.user.id, None, now)
+            if account.email_verified_at is None:
+                repo.update_local_account(replace(account, email_verified_at=now))
+                repo.account_event(account.user.id, "email.verified", now)
+
+    def require_verified(self, actor: User) -> None:
+        if self.verification_mode != "required":
+            return
+        with self.store.transaction() as repo:
+            account = repo.local_account(actor.id)
+        if account is not None and account.email_verified_at is None:
+            raise IngestionError(
+                "email_not_verified",
+                "Please confirm your email address to continue. Open the link we emailed you, "
+                "or ask for a new one from your account.",
+                403,
+            )
+
+    def request_password_reset(self, email: str, peer: str) -> OutgoingEmail | None:
+        email = normalized_email(account_text(email))
+        self._rate("reset_request", email, peer)
+        if self.email is None:
+            return None
+        now = self.clock()
+        code = secrets.token_urlsafe(16)
+        with self.store.transaction() as repo:
+            found = repo.account_by_email(email)
+            if found is None:
+                return None
+            repo.lock_account_workspaces(found.user.id)
+            account = repo.local_account(found.user.id, lock=True)
+            if account is None or account.disabled_at is not None:
+                return None
+            repo.set_reset_code(
+                account.user.id, digest(code), now + timedelta(minutes=RESET_MINUTES)
+            )
+            repo.account_event(account.user.id, "reset_code.emailed", now)
+        link = f"{self.web_origin}/reset?{urlencode({'email': email, 'code': code})}"
+        return OutgoingEmail(
+            account.user.id,
+            email,
+            "Your Osalytix password reset code",
+            f"Hello {account.user.display_name or 'there'},\n\n"
+            "Someone asked to reset the password for your Osalytix account.\n\n"
+            f"Your one-time code: {code}\n\nOr open this link: {link}\n\n"
+            f"The code works once and expires in {RESET_MINUTES} minutes. Resetting signs you "
+            "out everywhere else. If you did not ask for this, you can ignore this email; "
+            "your password stays the same.\n\nThe Osalytix team\n",
+        )
 
     def _session(self, repo: AccountRepository, actor: User, now: datetime) -> AccountSession:
         token, expires_at = secrets.token_urlsafe(32), now + timedelta(hours=8)
-        repo.add_account_session(actor.id, hashlib.sha256(token.encode()).hexdigest(), expires_at)
+        repo.add_account_session(actor.id, digest(token), expires_at)
         repo.account_event(actor.id, "session.created", now)
         return AccountSession(token, expires_at, actor)
 
@@ -222,14 +381,14 @@ class AccountService:
                 403,
             )
         code, now = secrets.token_urlsafe(16), self.clock()
-        expires_at = now + timedelta(minutes=30)
+        expires_at = now + timedelta(minutes=RESET_MINUTES)
         with self.store.transaction() as repo:
             account = repo.local_account(user_id, lock=True)
             if account is None or account.disabled_at is not None:
                 raise IngestionError(
                     "account_unavailable", "This local password account is unavailable.", 404
                 )
-            repo.set_reset_code(user_id, hashlib.sha256(code.encode()).hexdigest(), expires_at)
+            repo.set_reset_code(user_id, digest(code), expires_at)
             repo.account_event(
                 user_id, "reset_code.issued", now, "operator_checked_account_control"
             )
@@ -242,7 +401,7 @@ class AccountService:
         invalid = IngestionError(
             "reset_code_invalid", "This reset code is incorrect, used or expired.", 401
         )
-        digest, now = self.passwords.hash(new_password), self.clock()
+        hashed_password, now = self.passwords.hash(new_password), self.clock()
         with self.store.transaction() as repo:
             account = repo.account_by_email(email)
             if account is None:
@@ -255,28 +414,32 @@ class AccountService:
                 or stored is None
                 or account.disabled_at is not None
                 or stored[1] <= now
-                or not hmac.compare_digest(
-                    stored[0], hashlib.sha256(account_text(code).encode()).hexdigest()
-                )
+                or not hmac.compare_digest(stored[0], digest(account_text(code)))
             ):
                 raise invalid
             repo.update_local_account(
-                replace(account, password_hash=digest, password_changed_at=now)
+                replace(account, password_hash=hashed_password, password_changed_at=now)
             )
             repo.set_reset_code(account.user.id, None, now)
             repo.revoke_account_credentials(account.user.id, now)
-            repo.account_event(account.user.id, "password.reset", now, "operator_reset_code")
+            repo.account_event(account.user.id, "password.reset", now, "reset_code")
 
     def profile(self, actor: User) -> dict[str, Any]:
         with self.store.transaction() as repo:
             repo.require_active_actor(actor.id)
             account = repo.local_account(actor.id)
+            kind = (
+                "local_password"
+                if account
+                else ("external_google" if repo.is_self_service_account(actor.id) else "operator")
+            )
             return {
                 "user_id": str(actor.id),
-                "kind": "local_password"
-                if account
-                else ("external_google" if repo.is_self_service_account(actor.id) else "operator"),
-                "email_verified": False,
+                "kind": kind,
+                "email_verified": kind == "external_google"
+                or bool(account and account.email_verified_at),
+                "email_verified_at": account.email_verified_at if account else None,
+                "email_verification": self.verification_mode,
                 "password_changed_at": account.password_changed_at if account else None,
             }
 

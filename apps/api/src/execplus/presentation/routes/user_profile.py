@@ -29,7 +29,8 @@ class ProfileInput(BaseModel):
     expected_version: int = Field(ge=0, strict=True)
     preferred_name: str = Field(default="", max_length=120)
     answers: dict[str, Any] = Field(default_factory=dict)
-    status: Literal["completed", "skipped"] = "completed"
+    status: Literal["completed", "skipped", "in_progress"] = "completed"
+    resume_at: str | None = Field(default=None, max_length=40)
 
 
 def _view(profile: UserProfile) -> dict[str, Any]:
@@ -45,7 +46,12 @@ async def profile(actor: Actor, service: Service) -> object:
 async def save_profile(body: ProfileInput, actor: Actor, service: Service) -> object:
     return _view(
         service.save_profile(
-            actor, body.expected_version, body.preferred_name, body.answers, body.status
+            actor,
+            body.expected_version,
+            body.preferred_name,
+            body.answers,
+            body.status,
+            resume_at=body.resume_at,
         )
     )
 

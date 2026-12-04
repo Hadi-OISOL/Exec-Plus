@@ -177,7 +177,7 @@ CONTEXT_KEYS = (
     "language",
     "number_format",
 )
-STATUSES = ("completed", "skipped")
+STATUSES = ("completed", "skipped", "in_progress")
 
 
 @dataclass(frozen=True)
@@ -189,6 +189,7 @@ class UserProfile:
     completed_at: datetime | None = None
     skipped_at: datetime | None = None
     updated_at: datetime | None = None
+    resume_at: str | None = None
 
     @property
     def status(self) -> str:
@@ -218,6 +219,22 @@ def validate_text(value: Any) -> str:
     if not isinstance(value, str) or len(value) > TEXT_LIMIT or any(ord(c) < 32 for c in value):
         raise _invalid(f"Use plain text up to {TEXT_LIMIT} characters.")
     return value.strip()
+
+
+def validate_resume_at(value: str | None) -> str | None:
+    if value is not None and value not in QUESTIONS:
+        raise _invalid("Resume at a listed question.")
+    return value
+
+
+def lenient_answers(answers: Any) -> dict[str, Any]:
+    kept: dict[str, Any] = {}
+    for key, value in (answers if isinstance(answers, dict) else {}).items():
+        try:
+            kept.update(validate_answers({key: value}))
+        except IngestionError:
+            continue
+    return kept
 
 
 def validate_answers(answers: Any) -> dict[str, Any]:
