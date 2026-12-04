@@ -40,7 +40,27 @@ Read this file, `ROADMAP.md`, and `docs/decisions/architecture.md` before changi
 
 ## Current state
 
-### December 4 — QA release-readiness work, new "Ultramarine & Signal" UI, phone parity (not deployed)
+### December 4 (late) — oisol.ai brand on web and phone, live
+
+- Owner: the whole UI must match their own site https://oisol.ai/osalytix exactly (colours, Manrope/
+  DM Sans/JetBrains Mono, 3D logo via `three@0.160.0`, the Osalytix mark), Log in/Sign up instead of
+  "Request a demo", agent chat like their agent-window mock, site copy used VERBATIM (owner decision,
+  including "No data copies"). Brief: ignored `data/brand-oisol/BRIEF.md`; scrape in `data/brand-oisol/raw/`.
+  Ultramarine & Signal is superseded. Branch `brand-oisol` = `phase2` (ecfaf6c), pushed.
+- Live state (unusual, read before the next release): web image is release **b0333b1e008eb6c4** (new look);
+  the API/jobs image is the previous f94311a29792ebe5 one, because the b0333b1e API image resolved
+  `opentelemetry-api` 1.46.0, which crashes FastAPI 0.165.1 on every request (activation failed, site
+  down ~4 min, no data touched). Backend code is identical. `pyproject.toml` now pins
+  `opentelemetry-api<1.46`. `/sdb-disk/OISOL_ExecPLUS/source` is still the f94311 snapshot; the next
+  release must use the kit's `activate-unchanged-0036.sh` and rebuild both images. Broken image kept as
+  `oisol-execplus/api:candidate-b0333b1e-broken-fastapi`. Backups 20261204T184832Z (post) + pre-release.
+- Evidence: web tsc/lint/156 unit tests/next build; workspace specs 41 pass/3 skip (2 own fixes rechecked);
+  landing/auth Playwright not run; mobile tsc/selfcheck/iOS+Android export. Live: pages 200, new landing
+  served, `live-check-brand.json` overview 11 cards, chat 7/7, fictional account disabled.
+- Phone: Expo Go via the owner's own `expo start --lan`; allowlist now has exp://192.168.0.106:8081 and
+  :8082 (`EXECPLUS_MOBILE_RETURN_URLS` is a JSON list — edit with a JSON-aware script, never sed-append).
+
+### December 4 — QA release-readiness work, new "Ultramarine & Signal" UI, phone parity (superseded look; live as f94311a29792ebe5)
 
 - Branch **release-dec** (pushed; not on the VPS) merges qa-security, qa-correctness, qa-accounts,
   ui-redesign and mobile-parity on top of phase2. Evidence per area lives in `docs/qa/*.md`;
